@@ -6,7 +6,7 @@
 
     meet tray
 
-Left-click starts and stops (on a Mac, click opens the menu). Right-click opens the menu.
+Runs in the background (the terminal can be closed). Left-click starts and stops (on a Mac, click opens the menu). Right-click opens the menu.
 White wave = ready, red = recording, amber = writing notes. Meetings are named from their notes.
 """
 import datetime
@@ -18,10 +18,13 @@ import sys
 import threading
 import time
 
-if sys.stdout is None:  # started without a console (e.g. at login on Windows)
-    sys.stdout = sys.stderr = open(os.devnull, "w")
+LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tray.log")
+if sys.stdout is None or not sys.stdout.isatty():  # started in the background or at login
+    sys.stdout = sys.stderr = open(LOG, "a", buffering=1, encoding="utf-8")
 
-from PySide6.QtCore import QObject, QRectF, Qt, QTimer, Signal  # noqa: E402
+import tempfile  # noqa: E402
+
+from PySide6.QtCore import QLockFile, QObject, QRectF, Qt, QTimer, Signal  # noqa: E402
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon  # noqa: E402
 
@@ -186,10 +189,14 @@ class Tray(QObject):
 
 if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # let Ctrl+C close it; Qt's loop would swallow it
+    lock = QLockFile(os.path.join(tempfile.gettempdir(), "meet-tray.lock"))
+    if not lock.tryLock(200):
+        print("meet tray is already running.")
+        sys.exit(0)
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     if not QSystemTrayIcon.isSystemTrayAvailable():
         sys.exit("No tray found. On GNOME, install the AppIndicator extension; or use plain `meet`.")
     tray = Tray(app)
-    print("meet is in your tray / menu bar. Keep this window open (or minimised) while you use it.")
+    print(f"{datetime.datetime.now():%Y-%m-%d %H:%M} tray started")
     sys.exit(app.exec())

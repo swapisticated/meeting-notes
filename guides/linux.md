@@ -45,17 +45,15 @@ xdg-open ~/meetings
 ```
 
 
-## Prefer a button?
+## The meet icon
 
-Run this once and leave the window open (or minimised):
+Setup puts a meet icon in your bar's **tray** and starts it every time you log in. No terminal needed.
 
-```sh
-meet tray
-```
+**Click it** when the meeting starts, **click again** when it ends. Right-click for the menu. White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named from what was said.
 
-An icon appears in your bar's **tray**. **Click it** to start when the meeting starts, **click again** to stop. Right-click for the menu (open last notes, open the meetings folder). White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
+If you quit the icon, bring it back with `meet tray`. You can close the terminal afterwards.
 
-It needs a bar that shows tray icons (Waybar, Quickshell, KDE and XFCE do; on GNOME install the "AppIndicator" extension). The first run downloads the tray library once (about 80 MB).
+It needs a bar that shows tray icons (Waybar, Quickshell, KDE and XFCE do; on GNOME install the "AppIndicator" extension). On Hyprland, add the `exec-once` line setup prints to `hyprland.conf` so it starts at login.
 
 ## If something's wrong
 

@@ -64,15 +64,13 @@ open ~/meetings
 Each meeting has its own folder with `notes.md` (summary, decisions, action items) and `transcript.md`.
 
 
-## Prefer a button?
+## The meet icon
 
-Run this once and leave the window open (or minimised):
+Setup puts a meet icon in the **menu bar** at the top of the screen and starts it every time you log in. No terminal needed.
 
-```sh
-meet tray
-```
+**Click it → Start notes** when the meeting starts, **Stop notes** when it ends. White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named from what was said.
 
-An icon appears in the **menu bar** at the top of the screen. **Click it → Start notes** when the meeting starts, **Stop notes** when it ends. White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
+If you quit the icon, bring it back with `meet tray`. You can close the terminal afterwards.
 
 ## If something's wrong
 

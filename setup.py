@@ -150,6 +150,57 @@ def step_mac():
     ask(questionary.confirm("Done (or will do it later)?", default=True, style=STYLE, qmark="  ›"))
 
 
+def start_at_login(enable):
+    """Register (or remove) the tray icon as a login item. Returns a note to show, or ""."""
+    cmd = meet.tray_command()
+    if sys.platform == "darwin":
+        path = pathlib.Path.home() / "Library/LaunchAgents/com.meet.tray.plist"
+        if not enable:
+            path.unlink(missing_ok=True)
+            return ""
+        args = "".join(f"<string>{a}</string>" for a in cmd)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+            '<plist version="1.0"><dict><key>Label</key><string>com.meet.tray</string>'
+            f"<key>ProgramArguments</key><array>{args}</array>"
+            "<key>RunAtLoad</key><true/></dict></plist>\n", encoding="utf-8")
+        return ""
+    if os.name == "nt":
+        path = pathlib.Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/meet-tray.vbs"
+        if not enable:
+            path.unlink(missing_ok=True)
+            return ""
+        quoted = " ".join(f'""{a}""' for a in cmd)
+        path.write_text(f'CreateObject("Wscript.Shell").Run "{quoted}", 0, False\n', encoding="utf-8")
+        return ""
+    path = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", pathlib.Path.home() / ".config")) / "autostart/meet-tray.desktop"
+    if not enable:
+        path.unlink(missing_ok=True)
+        return ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    exec_line = " ".join(f'"{a}"' for a in cmd)
+    path.write_text(f"[Desktop Entry]\nType=Application\nName=meet\nComment=Meeting notes tray icon\n"
+                    f"Exec={exec_line}\nX-GNOME-Autostart-enabled=true\n", encoding="utf-8")
+    if "hyprland" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower():
+        return f"Hyprland doesn't run login items by itself. Add this line to hyprland.conf:\n      exec-once = {exec_line}"
+    return ""
+
+
+def step_tray():
+    console.print()
+    on = ask(questionary.confirm("Start the meet icon automatically when you log in?", default=True,
+                                 style=STYLE, qmark="  ›"))
+    note = start_at_login(on)
+    if on:
+        ok("meet will start at login")
+        if note:
+            console.print(f"    [yellow]![/] {note}")
+    meet.launch_tray()
+    ok("The meet icon is in your tray / menu bar now [dim](click it to start a meeting)[/]")
+
+
 def audio_check():
     console.print()
     if not ask(questionary.confirm("Test your audio now? Headphones on, play a video, and talk for 6 seconds",
@@ -163,7 +214,8 @@ def done(folder):
     table = Table.grid(padding=(0, 3))
     table.add_column(style=f"bold {ACCENT}")
     table.add_column(style="dim")
-    table.add_row("meet tray", "an icon: click to start, click to stop")
+    table.add_row("tray icon", "click to start, click again to stop")
+    table.add_row("meet tray", "bring the icon back if you quit it")
     table.add_row("meet standup", "or record from the terminal, Ctrl+C to stop")
     table.add_row("meet check", "test your audio again")
     table.add_row("meet setup", "change any of these settings")
@@ -194,6 +246,7 @@ def main():
     if sys.platform == "darwin":
         step_mac()
     audio_check()
+    step_tray()
     done(meet.ROOT)
 
 

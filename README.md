@@ -101,11 +101,11 @@ Then follow the 5-minute guide for your computer:
 meet check                 # 6-second test: are your mic and the call audio both heard?
 meet weekly standup        # record until Ctrl+C, then write the notes
 meet redo <folder>         # retry the transcript and notes on a saved recording
-meet tray                  # a tray / menu-bar icon instead: click Start, click Stop
+meet tray                  # bring back the tray icon if you quit it
 meet setup                 # change your key, name, Slack or folder
 ```
 
-**Prefer clicking?** `meet tray` puts an icon in the Mac menu bar, the Windows tray or your Linux bar. Click to start, click again to stop. White wave = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named automatically from what was said.
+**Prefer clicking?** Setup puts a meet icon in your Mac menu bar, Windows tray or Linux bar, and starts it at login. Click it to start, click again to stop. No terminal needed. White wave = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named from what was said.
 
 > [!TIP]
 > Put headphones on **before** you start. On speakers, your mic hears the call too and every line shows up twice.

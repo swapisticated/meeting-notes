@@ -461,6 +461,25 @@ def process(folder):
     return notes
 
 
+def tray_command():
+    """The command that runs the tray icon, as used for launching it and for starting it at login."""
+    import shutil
+
+    return [shutil.which("uv") or "uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("tray.py"))]
+
+
+def launch_tray():
+    """Start the tray icon detached from this terminal, so closing the terminal doesn't close it."""
+    import subprocess
+
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if os.name == "nt":
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        subprocess.Popen(tray_command(), creationflags=flags, **quiet)
+    else:
+        subprocess.Popen(tray_command(), start_new_session=True, **quiet)
+
+
 def title_for(notes):
     """A short meeting title written from the notes, e.g. "Onboarding launch sync"."""
     title = ask(groq(), "Write a title of 2 to 6 words for this meeting, in English. Reply with the title only.",
@@ -530,11 +549,14 @@ def test():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args in (["tray"], ["setup"]):
-        # Tray and setup have their own packages, so a failed install there never breaks recording.
+    if args == ["tray"]:
+        launch_tray()
+        print(f" {GREEN}✓{RESET} meet is in your tray / menu bar. You can close this terminal.")
+    elif args == ["setup"]:
+        # Setup and the tray have their own packages, so a failed install there never breaks recording.
         import subprocess
 
-        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name(f"{args[0]}.py"))]))
+        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("setup.py"))]))
     elif args == ["test"]:
         test()
     elif args == ["check"]:
