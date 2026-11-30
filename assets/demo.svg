@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="524" viewBox="0 0 860 524" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14">
+<style>@keyframes type{0%{transform:translateX(0)}9%{transform:translateX(152px)}100%{transform:translateX(152px)}}.type{animation:type 16.0s steps(18) infinite}@keyframes s1{0%,11.188%{opacity:0}11.250%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s1{opacity:0;animation:s1 16.0s linear infinite}@keyframes s2{0%,14.312%{opacity:0}14.375%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s2{opacity:0;animation:s2 16.0s linear infinite}@keyframes s3{0%,17.438%{opacity:0}17.500%{opacity:1}53.688%{opacity:1}53.750%,100%{opacity:0}}.s3{opacity:0;animation:s3 16.0s linear infinite}@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}.blink{animation:blink 1s step-end infinite}@keyframes s4{0%,17.438%{opacity:0}17.500%{opacity:1}23.479%{opacity:1}23.542%,100%{opacity:0}}.s4{opacity:0;animation:s4 16.0s linear infinite}@keyframes s5{0%,23.479%{opacity:0}23.542%{opacity:1}29.521%{opacity:1}29.583%,100%{opacity:0}}.s5{opacity:0;animation:s5 16.0s linear infinite}@keyframes s6{0%,29.521%{opacity:0}29.583%{opacity:1}35.562%{opacity:1}35.625%,100%{opacity:0}}.s6{opacity:0;animation:s6 16.0s linear infinite}@keyframes s7{0%,35.562%{opacity:0}35.625%{opacity:1}41.604%{opacity:1}41.667%,100%{opacity:0}}.s7{opacity:0;animation:s7 16.0s linear infinite}@keyframes s8{0%,41.604%{opacity:0}41.667%{opacity:1}47.646%{opacity:1}47.708%,100%{opacity:0}}.s8{opacity:0;animation:s8 16.0s linear infinite}@keyframes s9{0%,47.646%{opacity:0}47.708%{opacity:1}53.688%{opacity:1}53.750%,100%{opacity:0}}.s9{opacity:0;animation:s9 16.0s linear infinite}.bme0{transform-box:fill-box;transform-origin:bottom;animation:eq 0.53s ease-in-out -0.15s infinite alternate}.bme1{transform-box:fill-box;transform-origin:bottom;animation:eq 0.71s ease-in-out -0.07s infinite alternate}.bme2{transform-box:fill-box;transform-origin:bottom;animation:eq 0.64s ease-in-out -0.37s infinite alternate}.bme3{transform-box:fill-box;transform-origin:bottom;animation:eq 0.38s ease-in-out -0.51s infinite alternate}.bme4{transform-box:fill-box;transform-origin:bottom;animation:eq 0.37s ease-in-out -0.43s infinite alternate}.bme5{transform-box:fill-box;transform-origin:bottom;animation:eq 0.39s ease-in-out -0.09s infinite alternate}.bme6{transform-box:fill-box;transform-origin:bottom;animation:eq 0.58s ease-in-out -0.83s infinite alternate}.bme7{transform-box:fill-box;transform-origin:bottom;animation:eq 0.42s ease-in-out -0.22s infinite alternate}.bme8{transform-box:fill-box;transform-origin:bottom;animation:eq 0.70s ease-in-out -0.95s infinite alternate}.bme9{transform-box:fill-box;transform-origin:bottom;animation:eq 0.67s ease-in-out -0.40s infinite alternate}.bme10{transform-box:fill-box;transform-origin:bottom;animation:eq 0.89s ease-in-out -0.05s infinite alternate}.bme11{transform-box:fill-box;transform-origin:bottom;animation:eq 0.82s ease-in-out -0.29s infinite alternate}.bme12{transform-box:fill-box;transform-origin:bottom;animation:eq 0.43s ease-in-out -0.12s infinite alternate}.bme13{transform-box:fill-box;transform-origin:bottom;animation:eq 0.52s ease-in-out -0.82s infinite alternate}.bme14{transform-box:fill-box;transform-origin:bottom;animation:eq 0.45s ease-in-out -0.58s infinite alternate}.bme15{transform-box:fill-box;transform-origin:bottom;animation:eq 0.70s ease-in-out -0.37s infinite alternate}.bme16{transform-box:fill-box;transform-origin:bottom;animation:eq 0.65s ease-in-out -0.06s infinite alternate}.bme17{transform-box:fill-box;transform-origin:bottom;animation:eq 0.38s ease-in-out -0.21s infinite alternate}.bme18{transform-box:fill-box;transform-origin:bottom;animation:eq 0.72s ease-in-out -0.43s infinite alternate}.bme19{transform-box:fill-box;transform-origin:bottom;animation:eq 0.52s ease-in-out -0.59s infinite alternate}.bme20{transform-box:fill-box;transform-origin:bottom;animation:eq 0.60s ease-in-out -0.30s infinite alternate}.bme21{transform-box:fill-box;transform-origin:bottom;animation:eq 0.79s ease-in-out -0.70s infinite alternate}.bthem0{transform-box:fill-box;transform-origin:bottom;animation:eq 0.48s ease-in-out -0.57s infinite alternate}.bthem1{transform-box:fill-box;transform-origin:bottom;animation:eq 0.64s ease-in-out -0.88s infinite alternate}.bthem2{transform-box:fill-box;transform-origin:bottom;animation:eq 0.75s ease-in-out -0.29s infinite alternate}.bthem3{transform-box:fill-box;transform-origin:bottom;animation:eq 0.89s ease-in-out -0.12s infinite alternate}.bthem4{transform-box:fill-box;transform-origin:bottom;animation:eq 0.58s ease-in-out -0.76s infinite alternate}.bthem5{transform-box:fill-box;transform-origin:bottom;animation:eq 0.43s ease-in-out -0.49s infinite alternate}.bthem6{transform-box:fill-box;transform-origin:bottom;animation:eq 0.37s ease-in-out -0.67s infinite alternate}.bthem7{transform-box:fill-box;transform-origin:bottom;animation:eq 0.77s ease-in-out -0.57s infinite alternate}.bthem8{transform-box:fill-box;transform-origin:bottom;animation:eq 0.83s ease-in-out -0.31s infinite alternate}.bthem9{transform-box:fill-box;transform-origin:bottom;animation:eq 0.73s ease-in-out -0.59s infinite alternate}.bthem10{transform-box:fill-box;transform-origin:bottom;animation:eq 0.67s ease-in-out -0.46s infinite alternate}.bthem11{transform-box:fill-box;transform-origin:bottom;animation:eq 0.81s ease-in-out -0.94s infinite alternate}.bthem12{transform-box:fill-box;transform-origin:bottom;animation:eq 0.61s ease-in-out -0.66s infinite alternate}.bthem13{transform-box:fill-box;transform-origin:bottom;animation:eq 0.38s ease-in-out -0.70s infinite alternate}.bthem14{transform-box:fill-box;transform-origin:bottom;animation:eq 0.71s ease-in-out -0.99s infinite alternate}.bthem15{transform-box:fill-box;transform-origin:bottom;animation:eq 0.80s ease-in-out -0.28s infinite alternate}.bthem16{transform-box:fill-box;transform-origin:bottom;animation:eq 0.56s ease-in-out -0.67s infinite alternate}.bthem17{transform-box:fill-box;transform-origin:bottom;animation:eq 0.36s ease-in-out -0.46s infinite alternate}.bthem18{transform-box:fill-box;transform-origin:bottom;animation:eq 0.44s ease-in-out -0.12s infinite alternate}.bthem19{transform-box:fill-box;transform-origin:bottom;animation:eq 0.38s ease-in-out -0.77s infinite alternate}.bthem20{transform-box:fill-box;transform-origin:bottom;animation:eq 0.42s ease-in-out -0.25s infinite alternate}.bthem21{transform-box:fill-box;transform-origin:bottom;animation:eq 0.57s ease-in-out -0.87s infinite alternate}@keyframes eq{0%{transform:scaleY(.12)}100%{transform:scaleY(1)}}@keyframes s10{0%,53.688%{opacity:0}53.750%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s10{opacity:0;animation:s10 16.0s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.spin{transform-box:fill-box;transform-origin:center;animation:spin .8s linear infinite}@keyframes s11{0%,55.562%{opacity:0}55.625%{opacity:1}61.812%{opacity:1}61.875%,100%{opacity:0}}.s11{opacity:0;animation:s11 16.0s linear infinite}@keyframes s12{0%,61.812%{opacity:0}61.875%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s12{opacity:0;animation:s12 16.0s linear infinite}@keyframes s13{0%,55.562%{opacity:0}55.625%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s13{opacity:0;animation:s13 16.0s linear infinite}@keyframes s14{0%,61.812%{opacity:0}61.875%{opacity:1}68.688%{opacity:1}68.750%,100%{opacity:0}}.s14{opacity:0;animation:s14 16.0s linear infinite}@keyframes s15{0%,68.688%{opacity:0}68.750%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s15{opacity:0;animation:s15 16.0s linear infinite}@keyframes s16{0%,61.812%{opacity:0}61.875%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s16{opacity:0;animation:s16 16.0s linear infinite}@keyframes s17{0%,68.688%{opacity:0}68.750%{opacity:1}75.562%{opacity:1}75.625%,100%{opacity:0}}.s17{opacity:0;animation:s17 16.0s linear infinite}@keyframes s18{0%,75.562%{opacity:0}75.625%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s18{opacity:0;animation:s18 16.0s linear infinite}@keyframes s19{0%,68.688%{opacity:0}68.750%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s19{opacity:0;animation:s19 16.0s linear infinite}@keyframes s20{0%,77.438%{opacity:0}77.500%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s20{opacity:0;animation:s20 16.0s linear infinite}@keyframes s21{0%,80.562%{opacity:0}80.625%{opacity:1}95.000%{opacity:1}98.750%,100%{opacity:0}}.s21{opacity:0;animation:s21 16.0s linear infinite}</style>
+<rect width="860" height="100%" rx="12" fill="#0d1117" stroke="#30363d"/>
+<circle cx="24" cy="22" r="6" fill="#ff5f57"/>
+<circle cx="44" cy="22" r="6" fill="#febc2e"/>
+<circle cx="64" cy="22" r="6" fill="#28c840"/>
+<text x="430.0" y="27" text-anchor="middle" fill="#6e7681" font-size="13">meet — zsh</text>
+<text x="24" y="62" xml:space="preserve"><tspan fill="#39c5cf">~ </tspan><tspan fill="#3fb950">$ </tspan><tspan fill="#c9d1d9">meet design review</tspan></text>
+<rect class="type" x="49" y="46" width="164" height="22" fill="#0d1117"/>
+<g class="s1" font-size="24" fill="#39c5cf" font-weight="700">
+<text x="50" y="110" xml:space="preserve">┌┬┐┌─┐┌─┐┌┬┐</text>
+<text x="50" y="136" xml:space="preserve">│││├┤ ├┤  │ </text>
+<text x="50" y="162" xml:space="preserve">┴ ┴└─┘└─┘ ┴ </text>
+<text x="244" y="136" font-size="14" font-weight="400" fill="#6e7681">meeting notes</text>
+</g>
+<text x="24" y="208" xml:space="preserve" class="s2"><tspan fill="#6e7681">   me    </tspan><tspan fill="#c9d1d9">MacBook Pro Microphone</tspan></text>
+<text x="24" y="230" xml:space="preserve" class="s2"><tspan fill="#6e7681">   them  </tspan><tspan fill="#c9d1d9">BlackHole 2ch</tspan></text>
+<g class="s3">
+<text x="32" y="274" fill="#f85149" class="blink">●</text>
+<text x="52" y="274" xml:space="preserve"><tspan fill="#c9d1d9" font-weight="700">REC</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s4"><tspan fill="#c9d1d9">42:12</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s5"><tspan fill="#c9d1d9">42:13</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s6"><tspan fill="#c9d1d9">42:14</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s7"><tspan fill="#c9d1d9">42:15</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s8"><tspan fill="#c9d1d9">42:16</tspan></text>
+<text x="90" y="274" xml:space="preserve" class="s9"><tspan fill="#c9d1d9">42:17</tspan></text>
+<text x="174" y="274" xml:space="preserve"><tspan fill="#6e7681">me</tspan></text>
+<rect class="bme0" x="200" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme1" x="209" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme2" x="218" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme3" x="227" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme4" x="236" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme5" x="245" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme6" x="254" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme7" x="263" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme8" x="272" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme9" x="281" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme10" x="290" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme11" x="299" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme12" x="308" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme13" x="317" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme14" x="326" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme15" x="335" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme16" x="344" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme17" x="353" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme18" x="362" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme19" x="371" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme20" x="380" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bme21" x="389" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<text x="444" y="274" xml:space="preserve"><tspan fill="#6e7681">them</tspan></text>
+<rect class="bthem0" x="484" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem1" x="493" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem2" x="502" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem3" x="511" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem4" x="520" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem5" x="529" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem6" x="538" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem7" x="547" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem8" x="556" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem9" x="565" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem10" x="574" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem11" x="583" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem12" x="592" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem13" x="601" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem14" x="610" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem15" x="619" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem16" x="628" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem17" x="637" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem18" x="646" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem19" x="655" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem20" x="664" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+<rect class="bthem21" x="673" y="259" width="6" height="16" rx="1.5" fill="#3fb950"/>
+</g>
+<text x="32" y="274" xml:space="preserve" class="s10"><tspan fill="#3fb950">■ </tspan><tspan fill="#c9d1d9" font-weight="700">Stopped</tspan><tspan fill="#c9d1d9"> after 42m17s</tspan></text>
+<g class="s11"><text x="38" y="318" fill="#39c5cf" class="spin">◜</text></g>
+<text x="32" y="318" xml:space="preserve" class="s12"><tspan fill="#3fb950">✓</tspan></text>
+<text x="52" y="318" xml:space="preserve" class="s13"><tspan fill="#c9d1d9">Transcribing </tspan><tspan fill="#c9d1d9" font-weight="700">me</tspan><tspan fill="#6e7681"> · 12m40s of speech</tspan></text>
+<g class="s14"><text x="38" y="340" fill="#39c5cf" class="spin">◜</text></g>
+<text x="32" y="340" xml:space="preserve" class="s15"><tspan fill="#3fb950">✓</tspan></text>
+<text x="52" y="340" xml:space="preserve" class="s16"><tspan fill="#c9d1d9">Transcribing </tspan><tspan fill="#c9d1d9" font-weight="700">them</tspan><tspan fill="#6e7681"> · 24m05s of speech</tspan></text>
+<g class="s17"><text x="38" y="362" fill="#39c5cf" class="spin">◜</text></g>
+<text x="32" y="362" xml:space="preserve" class="s18"><tspan fill="#3fb950">✓</tspan></text>
+<text x="52" y="362" xml:space="preserve" class="s19"><tspan fill="#c9d1d9">Writing notes</tspan></text>
+<text x="32" y="406" xml:space="preserve" class="s20"><tspan fill="#3fb950" font-weight="700">Notes ready</tspan><tspan fill="#6e7681">  →  </tspan><tspan fill="#c9d1d9">~/meetings/2026-12-01_1100_design-review/notes.md</tspan></text>
+<text x="44" y="450" xml:space="preserve" class="s21"><tspan fill="#6e7681">│ </tspan><tspan fill="#c9d1d9">The team agreed to launch the new onboarding on Thursday. Backend is</tspan></text>
+<text x="44" y="472" xml:space="preserve" class="s21"><tspan fill="#6e7681">│ </tspan><tspan fill="#c9d1d9">done; Priya needs two more days for the email templates. Arjun tests</tspan></text>
+<text x="44" y="494" xml:space="preserve" class="s21"><tspan fill="#6e7681">│ </tspan><tspan fill="#c9d1d9">on Android by Wednesday. The referral banner is still undecided.</tspan></text>
+</svg>

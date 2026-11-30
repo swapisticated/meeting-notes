@@ -21,6 +21,7 @@ Settings go in meet.env next to this file (see README.md):
     MEET_LOOPBACK         macOS only: loopback device name (default BlackHole)
 """
 import bisect
+import collections
 import datetime
 import io
 import json
@@ -28,6 +29,7 @@ import os
 import pathlib
 import re
 import sys
+import textwrap
 import threading
 import time
 import urllib.request
@@ -77,6 +79,64 @@ PART_PROMPT = """You take notes on one part of a longer meeting transcript. "me"
 
 Note, in English and under 500 words: the topics discussed and who said what, decisions, action items (owner, task, deadline as stated), and open questions. Include only what was said."""
 
+# ---------------------------------------------------------------- terminal look
+
+TTY = sys.stdout.isatty()
+if TTY and os.name == "nt":
+    os.system("")  # switches on ANSI colours in the Windows console
+RED, GREEN, CYAN, DIM, BOLD, RESET = (
+    ("\033[31m", "\033[32m", "\033[36m", "\033[2m", "\033[1m", "\033[0m") if TTY else ("",) * 6
+)
+CLEAR = "\033[K" if TTY else ""
+BARS = " ▁▂▃▄▅▆▇█"
+SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+BANNER = f"""{CYAN}{BOLD}
+   ┌┬┐┌─┐┌─┐┌┬┐
+   │││├┤ ├┤  │ {RESET}{DIM}   meeting notes{RESET}{CYAN}{BOLD}
+   ┴ ┴└─┘└─┘ ┴ {RESET}
+"""
+LEVELS = {}  # who -> recent loudness, filled by the recorder threads for the live meter
+
+
+def bar(rms):
+    """One meter character: -60 dB is empty, -10 dB is full."""
+    db = 20 * np.log10(max(rms, 1e-9))
+    return BARS[int(np.clip((db + 60) / 50 * (len(BARS) - 1), 0, len(BARS) - 1))]
+
+
+class Step:
+    """A spinner on one line while work runs, then a tick or a cross."""
+
+    def __init__(self):
+        self.text, self.stop, self.thread = None, threading.Event(), None
+
+    def __call__(self, text=None, ok=True):
+        if self.text is not None:
+            self.stop.set()
+            if self.thread:
+                self.thread.join()
+            mark = f"{GREEN}✓{RESET}" if ok else f"{RED}✗{RESET}"
+            print(f"\r {mark} {self.text}{CLEAR}", flush=True)
+        self.text = text
+        if text is None:
+            return
+        if not TTY:
+            print(f" · {text}", flush=True)
+            self.text, self.thread = None, None  # plain logs: no spinner, no tick line
+            return
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self.spin, daemon=True)
+        self.thread.start()
+
+    def spin(self):
+        i = 0
+        while not self.stop.wait(0.08):
+            print(f"\r {CYAN}{SPIN[i % len(SPIN)]}{RESET} {self.text}{CLEAR}", end="", flush=True)
+            i += 1
+
+
+step = Step()
+
 
 def sources():
     import soundcard as sc
@@ -89,9 +149,10 @@ def sources():
         else:
             found["them"] = sc.get_microphone(str(sc.default_speaker().name), include_loopback=True)
     except Exception as e:
-        print(f"No call-audio device found ({e}); recording your mic only.")
+        print(f" {RED}!{RESET} No call-audio device found ({e}); recording your mic only.")
     for who, dev in found.items():
-        print(f"  {who}: {dev.name}")
+        print(f"   {DIM}{who:<5}{RESET}{dev.name}")
+    print()
     return found
 
 
@@ -101,12 +162,14 @@ def lag(elapsed, written):
     return behind if behind > RATE else 0
 
 
-def record(dev, path, stop):
+def record(who, dev, path, stop):
     # Raw PCM, flushed every chunk: a crash or a stuck device still leaves a usable file.
+    levels = LEVELS.setdefault(who, collections.deque([0.0] * 14, maxlen=14))
     with open(path, "wb") as f, dev.recorder(samplerate=RATE, channels=1) as rec:
         t0, written = time.monotonic(), 0
         while not stop.is_set():
-            data = rec.record(numframes=RATE // 2)
+            data = rec.record(numframes=RATE // 5)
+            levels.append(float(np.sqrt(np.mean(data[:, 0] ** 2))) if len(data) else 0.0)
             if stop.is_set():
                 break
             # ponytail: loopback devices deliver nothing while the call is silent
@@ -119,30 +182,44 @@ def record(dev, path, stop):
             written += gap + len(data)
 
 
+def meter(elapsed, tick):
+    dot = f"{RED}●{RESET}" if tick % 6 < 3 else " "
+    waves = "   ".join(
+        f"{DIM}{who}{RESET} {GREEN}{''.join(bar(v) for v in levels)}{RESET}" for who, levels in LEVELS.items()
+    )
+    return f"\r {dot} {BOLD}REC{RESET} {elapsed // 60:02d}:{elapsed % 60:02d}   {waves}{CLEAR}"
+
+
 def capture(folder, seconds=None):
+    print(BANNER)
     stop = threading.Event()
+    LEVELS.clear()
     threads = [
-        threading.Thread(target=record, args=(dev, folder / f"{who}.pcm", stop), daemon=True)
+        threading.Thread(target=record, args=(who, dev, folder / f"{who}.pcm", stop), daemon=True)
         for who, dev in sources().items()
     ]
     for t in threads:
         t.start()
     if seconds is None:
-        print(f"Recording to {folder}. Ctrl+C to stop.")
-    start = time.monotonic()
+        print(f"   {DIM}saving to {folder}{RESET}")
+        print(f"   {DIM}press{RESET} Ctrl+C {DIM}when the meeting ends{RESET}\n")
+    start, tick = time.monotonic(), 0
     try:
         while all(t.is_alive() for t in threads):
-            time.sleep(1)
+            time.sleep(0.15)
+            tick += 1
             elapsed = int(time.monotonic() - start)
             if seconds is not None and elapsed >= seconds:
                 break
-            print(f"\r{elapsed // 60:02d}:{elapsed % 60:02d}", end="", flush=True)
+            if TTY:
+                print(meter(elapsed, tick), end="", flush=True)
     except KeyboardInterrupt:
         pass
     stop.set()
     for t in threads:
         t.join(timeout=3)  # a silent loopback can block forever; its data is already on disk
-    print()
+    elapsed = int(time.monotonic() - start)
+    print(f"\r {GREEN}■{RESET} {BOLD}Stopped{RESET} after {elapsed // 60}m{elapsed % 60:02d}s{CLEAR}\n")
 
 
 def load(folder):
@@ -227,7 +304,7 @@ def transcribe(tracks):
     for who, audio in tracks.items():
         spans = speech_spans(audio, threshold)
         talk = sum(e - s for s, e in spans) // RATE
-        print(f"Transcribing {who}: {talk // 60}m{talk % 60:02d}s of speech...", flush=True)
+        step(f"Transcribing {BOLD}{who}{RESET} {DIM}· {talk // 60}m{talk % 60:02d}s of speech{RESET}")
         for clip, offsets in clips(audio, spans):
             buf = io.BytesIO()
             # Quiet laptop mics transcribe badly (tested: words lost at -34 dB); raise to full scale.
@@ -282,14 +359,16 @@ def summarize(transcript, title):
     head = f"Meeting: {title}.{who}\n\n"
     pieces = split(transcript)
     if len(pieces) == 1:
+        step("Writing notes")
         return ask(client, PROMPT, f"{head}<transcript>\n{transcript}\n</transcript>")
     # ponytail: one level of part-notes; past ~2.5h of talk the combined notes may
     # exceed the free tier's 8K tokens/min and the final call fails. Add a second
     # level of merging if meetings get that long.
     parts = []
     for i, piece in enumerate(pieces, 1):
-        print(f"Notes for part {i}/{len(pieces)}...", flush=True)
+        step(f"Writing notes {DIM}· part {i} of {len(pieces)}{RESET}")
         parts.append(f"<part {i}>\n{ask(client, PART_PROMPT, head + piece)}\n</part {i}>")
+    step("Writing notes · putting it together")
     return ask(client, PROMPT, head + "\n\n".join(parts))
 
 
@@ -306,9 +385,21 @@ def post_slack(title, notes):
     body = json.dumps({"text": slack_text(title, notes)}).encode()
     try:
         urllib.request.urlopen(urllib.request.Request(url, body, {"Content-Type": "application/json"}), timeout=30)
-        print("Posted to Slack.")
+        print(f" {GREEN}✓{RESET} Posted to Slack")
     except Exception as e:
-        print(f"Slack post failed ({e}); notes are saved locally.")
+        print(f" {RED}✗{RESET} Slack post failed ({e}); notes are saved locally.")
+
+
+def summary_of(notes):
+    m = re.search(r"^#+\s*Summary\s*\n(.*?)(?=^#|\Z)", notes, flags=re.S | re.M)
+    return m.group(1).strip() if m else ""
+
+
+def finish(folder, notes):
+    print(f"\n {GREEN}{BOLD}Notes ready{RESET}  {DIM}→{RESET}  {folder / 'notes.md'}\n")
+    for line in textwrap.wrap(summary_of(notes), 76):
+        print(f"   {DIM}│{RESET} {line}")
+    print()
 
 
 def process(folder):
@@ -323,19 +414,22 @@ def process(folder):
     else:
         try:
             transcript = fmt(transcribe(tracks))
-        except Exception as e:
+        except (Exception, KeyboardInterrupt) as e:
+            step(ok=False)
             sys.exit(f"Transcription failed: {e}{redo}")
+        step()
         out.write_text(transcript, encoding="utf-8")
     if not transcript:
         sys.exit(f"No speech found. Audio is in {folder}")
-    print("Writing notes...", flush=True)
     title = folder.name.split("_", 2)[-1].replace("-", " ")
     try:
         notes = summarize(transcript, title)
-    except Exception as e:
+    except (Exception, KeyboardInterrupt) as e:
+        step(ok=False)
         sys.exit(f"Transcript saved, notes failed: {e}{redo}")
+    step()
     (folder / "notes.md").write_text(notes, encoding="utf-8")
-    print(f"Done: {folder / 'notes.md'}")
+    finish(folder, notes)
     post_slack(title, notes)
 
 
@@ -344,7 +438,7 @@ def check():
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.pcm"):
         old.unlink()
-    print("Checking for 6 seconds. Talk, and play a video with sound at the same time.")
+    print(f"\n   Checking for 6 seconds. {BOLD}Talk{RESET}, and {BOLD}play a video{RESET} with sound at the same time.")
     capture(folder, seconds=6)
     tracks = load(folder)
     threshold = float(os.environ.get("MEET_SILENCE", "0.006"))
@@ -354,10 +448,12 @@ def check():
         level = loudness(audio) if audio is not None and len(audio) >= FRAME else np.zeros(1)
         heard = bool(speech_spans(audio, threshold)) if audio is not None else False
         ok &= heard
-        print(f"  {who}: {'OK' if heard else 'NOTHING HEARD'}"
-              f"  (quiet {np.median(level):.4f}, loud {np.percentile(level, 95):.4f}, threshold {threshold})")
+        mark = f"{GREEN}✓ OK{RESET}" if heard else f"{RED}✗ NOTHING HEARD{RESET}"
+        print(f"   {who:<5}{mark}   {DIM}quiet {np.median(level):.4f} · loud {np.percentile(level, 95):.4f}"
+              f" · threshold {threshold}{RESET}")
+    print()
     if not ok:
-        print("See 'If check fails' in README.md.")
+        print("   See Troubleshooting: https://github.com/swapisticated/meeting-notes#troubleshooting\n")
 
 
 def test():
@@ -386,6 +482,8 @@ def test():
     sizes = [len(c) for c, _ in clips(np.zeros(20 * 60 * RATE, np.float32), long)]
     assert len(sizes) == 3 and max(sizes) <= CHUNK, sizes
 
+    assert bar(0) == " " and bar(1.0) == "█" and bar(0.01) in BARS[1:-1]  # silence, full, -40 dB
+    assert summary_of("## Summary\nShip it.\n\n## Decisions\nNone") == "Ship it."
     assert split("a\nb\nc\n", size=4) == ["a\nb\n", "c\n"]
     assert slack_text("x", "## Decisions\n**Ship** Thursday") == "*Meeting notes: x*\n\n*Decisions*\n*Ship* Thursday"
     print("ok")

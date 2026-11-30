@@ -23,17 +23,9 @@ No bot in the call. No subscription. No server.
 
 <br>
 
-```console
-$ meet design review
-  me:   MacBook Pro Microphone
-  them: BlackHole 2ch
-Recording to ~/meetings/2026-12-01_1100_design-review. Ctrl+C to stop.
-42:17^C
-Transcribing me: 12m40s of speech...
-Transcribing them: 24m05s of speech...
-Writing notes...
-Done: ~/meetings/2026-12-01_1100_design-review/notes.md
-```
+<p align="center">
+  <img src="assets/demo.svg" alt="meet recording a meeting, transcribing it and writing the notes" width="860">
+</p>
 
 <br>
 
