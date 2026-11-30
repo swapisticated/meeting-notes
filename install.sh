@@ -9,6 +9,7 @@ DIR="$HOME/meeting-notes"
 BIN="$HOME/.local/bin"
 
 echo "Installing meeting notes into $DIR"
+USER_PATH="$PATH"
 
 if ! command -v uv >/dev/null 2>&1; then
     echo "Installing uv (runs Python and its packages for you)..."
@@ -60,7 +61,7 @@ Mac only, once: route call audio to BlackHole
 EOF
 fi
 
-case ":$PATH:" in
+case ":$USER_PATH:" in
     *":$BIN:"*) ;;
     *) echo "Note: add $BIN to your PATH, or open a new terminal, to use the 'meet' command." ;;
 esac
