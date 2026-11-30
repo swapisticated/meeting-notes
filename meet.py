@@ -48,7 +48,7 @@ RATE = 16000
 FRAME = RATE // 10  # 100 ms
 CHUNK = 8 * 60 * RATE  # 8 min of 16 kHz WAV is ~15 MB, under Groq's 25 MB free-tier file limit
 PIECE = 12000  # transcript characters per summary request, sized for the 8K tokens/min free tier
-ROOT = pathlib.Path(os.environ.get("MEET_DIR", pathlib.Path.home() / "meetings"))
+ROOT = pathlib.Path(os.environ.get("MEET_DIR") or pathlib.Path.home() / "meetings")  # empty counts as unset
 WHISPER = "whisper-large-v3"
 LLM = "openai/gpt-oss-120b"
 
@@ -172,13 +172,27 @@ def sources():
             # macOS exposes no system-audio loopback; BlackHole appears as an input device.
             found["them"] = sc.get_microphone(os.environ.get("MEET_LOOPBACK", "BlackHole"))
         else:
-            found["them"] = sc.get_microphone(str(sc.default_speaker().name), include_loopback=True)
+            found["them"] = loopback_of(sc, sc.default_speaker())
     except Exception as e:
         print(f" {RED}!{RESET} No call-audio device found ({e}); recording your mic only.")
     for who, dev in found.items():
         print(f"   {DIM}{who:<5}{RESET}{dev.name}")
     print()
     return found
+
+
+def loopback_of(sc, speaker):
+    """The capture device for what `speaker` plays.
+
+    Looked up among loopback devices only: Bluetooth headsets in a call also expose a
+    microphone with the speaker's exact name, and a lookup by name picks that mic.
+    """
+    loops = [m for m in sc.all_microphones(include_loopback=True) if m.isloopback]
+    for match in (lambda m: m.id in (speaker.id, f"{speaker.id}.monitor"), lambda m: speaker.name in m.name):
+        found = [m for m in loops if match(m)]
+        if found:
+            return found[0]
+    raise RuntimeError(f"no loopback device for {speaker.name}")
 
 
 def lag(elapsed, written):
@@ -543,6 +557,13 @@ def test():
     assert bar(0) == " " and bar(1.0) == "█" and bar(0.01) in BARS[1:-1]  # silence, full, -40 dB
     assert summary_of("## Summary\nShip it.\n\n## Decisions\nNone") == "Ship it."
     assert split("a\nb\nc\n", size=4) == ["a\nb\n", "c\n"]
+
+    # A Bluetooth headset in a call exposes a mic with the speaker's exact name: never pick it.
+    dev = lambda name, id, loop: type("Dev", (), {"name": name, "id": id, "isloopback": loop})()  # noqa: E731
+    fake = type("SC", (), {"all_microphones": staticmethod(lambda include_loopback: [
+        dev("Buds", "bluez_input.60", False), dev("Monitor of Speaker", "spk.monitor", True),
+        dev("Monitor of Buds", "bluez_output.60.1.monitor", True)])})
+    assert loopback_of(fake, dev("Buds", "bluez_output.60.1", False)).name == "Monitor of Buds"
     assert slack_text("x", "## Decisions\n**Ship** Thursday") == "*Meeting notes: x*\n\n*Decisions*\n*Ship* Thursday"
     print("ok")
 

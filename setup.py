@@ -241,7 +241,10 @@ def main():
     write_env(env)
     ok(f"Saved to {meet.CONFIG}")
     for key, value in env.items():
-        os.environ[key] = value
+        if value:
+            os.environ[key] = value
+        else:
+            os.environ.pop(key, None)  # an empty value must not reach the tray as "save here"
     meet.ROOT = pathlib.Path(env["MEET_DIR"] or pathlib.Path.home() / "meetings")
     if sys.platform == "darwin":
         step_mac()
