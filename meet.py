@@ -90,11 +90,36 @@ RED, GREEN, CYAN, DIM, BOLD, RESET = (
 CLEAR = "\033[K" if TTY else ""
 BARS = " ▁▂▃▄▅▆▇█"
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
-BANNER = f"""{CYAN}{BOLD}
-   ┌┬┐┌─┐┌─┐┌┬┐
-   │││├┤ ├┤  │ {RESET}{DIM}   meeting notes{RESET}{CYAN}{BOLD}
-   ┴ ┴└─┘└─┘ ┴ {RESET}
-"""
+LOGO = (
+    "███╗   ███╗███████╗███████╗████████╗",
+    "████╗ ████║██╔════╝██╔════╝╚══██╔══╝",
+    "██╔████╔██║█████╗  █████╗     ██║   ",
+    "██║╚██╔╝██║██╔══╝  ██╔══╝     ██║   ",
+    "██║ ╚═╝ ██║███████╗███████╗   ██║   ",
+    "╚═╝     ╚═╝╚══════╝╚══════╝   ╚═╝   ",
+)
+GRADIENT = ((57, 197, 207), (142, 224, 253), (110, 142, 251))  # teal → sky → blue
+
+
+def gradient(line, width):
+    """Colour each character along the logo's teal-to-blue gradient (24-bit colour)."""
+    if not TTY:
+        return line
+    out = ""
+    for i, ch in enumerate(line):
+        x = i / max(width - 1, 1) * (len(GRADIENT) - 1)
+        a, b = GRADIENT[int(x)], GRADIENT[min(int(x) + 1, len(GRADIENT) - 1)]
+        r, g, bl = (round(a[k] + (b[k] - a[k]) * (x - int(x))) for k in range(3))
+        out += f"\033[38;2;{r};{g};{bl}m{ch}"
+    return out + RESET
+
+
+def banner(tagline="meeting notes · free AI note taker"):
+    width = max(map(len, LOGO))
+    return "\n" + "\n".join(f"   {gradient(row, width)}" for row in LOGO) + f"\n   {DIM}{tagline}{RESET}\n"
+
+
+SHOW_BANNER = True  # the setup wizard prints its own
 LEVELS = {}  # who -> recent loudness, filled by the recorder threads for the live meter
 
 
@@ -192,7 +217,8 @@ def meter(elapsed, tick):
 
 def capture(folder, seconds=None, halt=None):
     """Record until Ctrl+C, `seconds` pass, or the `halt` event is set (the tray's Stop)."""
-    print(BANNER)
+    if SHOW_BANNER:
+        print(banner())
     stop = threading.Event()
     LEVELS.clear()
     threads = [
@@ -504,11 +530,11 @@ def test():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args == ["tray"]:
-        # The tray has its own packages (tray.py), so a failed tray install never breaks recording.
+    if args in (["tray"], ["setup"]):
+        # Tray and setup have their own packages, so a failed install there never breaks recording.
         import subprocess
 
-        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("tray.py"))]))
+        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name(f"{args[0]}.py"))]))
     elif args == ["test"]:
         test()
     elif args == ["check"]:

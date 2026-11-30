@@ -68,7 +68,7 @@ the referral banner goes in this release is still undecided.
 
 ## Install
 
-One command. It sets everything up and asks for your Groq key ([free here](https://console.groq.com/keys)) and your name.
+One command. It installs everything, then walks you through a short setup: Groq key ([free here](https://console.groq.com/keys)), your name, Slack (optional), where to save, and an audio check.
 
 **macOS / Linux**
 
@@ -102,6 +102,7 @@ meet check                 # 6-second test: are your mic and the call audio both
 meet weekly standup        # record until Ctrl+C, then write the notes
 meet redo <folder>         # retry the transcript and notes on a saved recording
 meet tray                  # a tray / menu-bar icon instead: click Start, click Stop
+meet setup                 # change your key, name, Slack or folder
 ```
 
 **Prefer clicking?** `meet tray` puts an icon in the Mac menu bar, the Windows tray or your Linux bar. Click to start, click again to stop. White wave = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named automatically from what was said.
@@ -130,7 +131,7 @@ call audio ─┘                      (speech → text)                  (write
 
 ## Settings
 
-Everything lives in `~/meeting-notes/meet.env`.
+Run `meet setup` to change them interactively, or edit `~/meeting-notes/meet.env`.
 
 | Setting | What it does |
 | :-- | :-- |
