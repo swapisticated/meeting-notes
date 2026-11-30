@@ -1,17 +1,82 @@
-# Meeting notes
+<div align="center">
 
-Records a call on your laptop (your mic plus the call audio), transcribes it, and writes the minutes: summary, decisions, action items. Works on macOS, Windows and Linux. Free: transcription and notes run on Groq's free tier.
+# meeting-notes
 
-Only one person per meeting needs to run it. The call audio already includes everyone else.
+**A free AI note taker that lives on your laptop.**
 
-## Getting started
+Hit record, talk, hit Ctrl+C. Get the transcript, minutes, decisions and action items.<br>
+No bot in the call. No subscription. No server.
 
-Step-by-step guide for your computer:
-- [Mac](guides/mac.md)
-- [Windows](guides/windows.md)
-- [Linux](guides/linux.md)
+<br>
+
+![macOS](https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![Cost](https://img.shields.io/badge/cost-%240-22c55e?style=for-the-badge)
+![Groq](https://img.shields.io/badge/powered%20by-Groq-F55036?style=for-the-badge)
+
+<br>
+
+[Install](#install) &nbsp;·&nbsp; [Use](#use) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting)
+
+</div>
+
+<br>
+
+```console
+$ meet pfe call
+  me:   MacBook Pro Microphone
+  them: BlackHole 2ch
+Recording to ~/meetings/2026-12-01_1100_pfe-call. Ctrl+C to stop.
+42:17^C
+Transcribing me: 12m40s of speech...
+Transcribing them: 24m05s of speech...
+Writing notes...
+Done: ~/meetings/2026-12-01_1100_pfe-call/notes.md
+```
+
+<br>
+
+## What you get
+
+Every meeting gets its own folder:
+
+```
+~/meetings/2026-12-01_1100_pfe-call/
+├── notes.md          summary · minutes · decisions · action items · open questions
+├── transcript.md     every line, timestamped, "me" vs "them"
+└── audio.wav         the full recording
+```
+
+<details>
+<summary><b>See an example <code>notes.md</code></b></summary>
+<br>
+
+```markdown
+## Summary
+Quick sync on whether the push overhaul ships this week. Backend is done; CIO
+templates need two more days, so the ship date moved to Thursday. WhatsApp in
+this release is still undecided.
+
+## Decisions
+- Push overhaul ships Thursday.
+
+## Action items
+- Deep: finish the CIO templates. Deadline: before Thursday.
+- Kaushik: test on Android and send the report. Deadline: Wednesday evening.
+- Owner not stated: check with Amogh whether WhatsApp goes in this release.
+
+## Open questions
+- Does WhatsApp go in this release?
+```
+
+</details>
+
+<br>
 
 ## Install
+
+One command. It sets everything up and asks for your Groq key ([free here](https://console.groq.com/keys)) and your name.
 
 **macOS / Linux**
 
@@ -19,87 +84,130 @@ Step-by-step guide for your computer:
 curl -fsSL https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.sh | sh
 ```
 
-**Windows** (PowerShell)
+**Windows** <sub>PowerShell</sub>
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.ps1 | iex"
 ```
 
-The installer:
-- sets up [uv](https://docs.astral.sh/uv/), which runs Python and the packages for you
-- puts the app in `~/meeting-notes`
-- adds a `meet` command
-- asks for a Groq API key (create one free at https://console.groq.com/keys) and your name
+Then follow the 5-minute guide for your computer:
 
-Run the same command again later to update. Your key and name are kept.
+<div align="center">
 
-### One-time setup per OS
+**[Mac guide](guides/mac.md)** &nbsp;&nbsp;·&nbsp;&nbsp; **[Windows guide](guides/windows.md)** &nbsp;&nbsp;·&nbsp;&nbsp; **[Linux guide](guides/linux.md)**
 
-**Windows:** Settings → Privacy & security → Microphone → turn on "Let desktop apps access your microphone".
+</div>
 
-**macOS:** macOS can't record call audio without a helper, so the installer adds BlackHole (free). Then, once:
-1. Restart the Mac.
-2. Open **Audio MIDI Setup**, click **+** at the bottom left → **Create Multi-Output Device**.
-3. Tick your headphones first, then **BlackHole 2ch**.
-4. Before meetings, pick that Multi-Output Device in **System Settings → Sound → Output**. Volume keys don't work on it, so set the volume on your headphones first.
-5. The first recording asks whether Terminal may use the microphone: click **Allow**.
+> [!NOTE]
+> Macs need a one-time sound setup (free BlackHole driver), because macOS doesn't let apps hear call audio on their own. The installer and the Mac guide walk you through it.
 
-**Linux:** nothing.
+<br>
 
 ## Use
 
-Check that it hears both sides (headphones on, play any video, talk):
-
 ```sh
-meet check
+meet check                 # 6-second test: are your mic and the call audio both heard?
+meet weekly standup        # record until Ctrl+C, then write the notes
+meet redo <folder>         # retry the transcript and notes on a saved recording
 ```
 
-Both lines should say `OK`. Then, for a meeting:
+> [!TIP]
+> Put headphones on **before** you start. On speakers, your mic hears the call too and every line shows up twice.
 
-```sh
-meet weekly standup
+Only **one person per meeting** needs to run it. The call audio already has everyone else in it.
+
+<br>
+
+## How it works
+
+```
+  your mic ─┐
+            ├─► cut the silence ─► Groq Whisper ─► transcript.md ─► Groq gpt-oss-120b ─► notes.md
+call audio ─┘                      (speech → text)                  (writes the minutes)
 ```
 
-Connect headphones **before** you start. Press **Ctrl+C** when the meeting ends; an hour-long meeting takes a few minutes to process.
+- **Records two tracks:** your microphone ("me") and whatever your computer is playing ("them"). That's how it tells you apart from everyone else without guessing.
+- **Cuts the silence** before uploading. Faster, uses less of the free quota, and stops Whisper inventing words in quiet parts.
+- **Handles Hinglish.** Whisper `large-v3` picks the language per chunk, and the notes always come out in English.
+- **Never loses a meeting.** Audio is written to disk every half second. If anything fails after recording, `meet redo` picks it up.
 
-Each meeting is saved in `~/meetings/<date>_<time>_<title>/`:
-- `notes.md`: summary, minutes, decisions, action items, open questions
-- `transcript.md`: timestamped lines, `me` (whoever recorded) and `them` (everyone else)
-- `audio.wav`: the recording
-- `me.pcm`, `them.pcm`: the raw tracks, kept so `redo` works
-
-If something fails after recording, the audio is kept. Re-run with:
-
-```sh
-meet redo ~/meetings/<folder>
-```
+<br>
 
 ## Settings
 
-`~/meeting-notes/meet.env`:
+Everything lives in `~/meeting-notes/meet.env`.
 
-| Setting | |
-| --- | --- |
-| `GROQ_API_KEY` | required |
-| `MEET_NAME` | your name, so the notes can name you instead of "me" |
-| `MEET_DIR` | where meetings are saved (default `~/meetings`) |
-| `MEET_LANG` | force a language, e.g. `hi` or `en` (default auto-detect) |
-| `MEET_SILENCE` | loudness below which audio counts as silence (default `0.006`) |
-| `MEET_SLACK_WEBHOOK` | Slack incoming webhook to post notes to (optional) |
-| `MEET_LOOPBACK` | macOS only: loopback device name (default `BlackHole`) |
+| Setting | What it does |
+| :-- | :-- |
+| `GROQ_API_KEY` | **Required.** Your Groq key. |
+| `MEET_NAME` | Your name, so the notes say "Swapnil" instead of "me". |
+| `MEET_DIR` | Where meetings are saved. Default `~/meetings`. |
+| `MEET_LANG` | Force a language, e.g. `hi` or `en`. Default: auto-detect. |
+| `MEET_SILENCE` | How quiet counts as silence. Default `0.006`. |
+| `MEET_SLACK_WEBHOOK` | Post the notes to a Slack channel. Optional. |
+| `MEET_LOOPBACK` | macOS only: name of the loopback device. Default `BlackHole`. |
 
-## If check fails
+<br>
 
-| Problem | Fix |
-| --- | --- |
-| `them: NOTHING HEARD` | Play something during the check. The call must play through your computer's **default** audio output, and headphones must be connected before you start. On Mac, the output must be the Multi-Output Device. |
-| `me: NOTHING HEARD` | Check the default microphone in your sound settings, and microphone permission (Windows, Mac). |
-| Both OK but speech is missed | Lower `MEET_SILENCE` in `meet.env` to below the "loud" number `check` prints. |
-| Every line appears twice | Use headphones. On speakers, your mic re-records the call. |
-| Wrong language in the transcript | Add `MEET_LANG=hi` or `MEET_LANG=en` to `meet.env`. |
+## Troubleshooting
 
-## Limits (Groq free tier)
+<details>
+<summary><b><code>them: NOTHING HEARD</code></b></summary>
+<br>
 
-- About 8 hours of speech per day and 2 hours per hour, shared by everyone using the same key. Silence is cut out before sending, so only actual talking counts.
-- Long meetings are summarised in parts to stay within the free 8,000 tokens a minute, so they take a few minutes. Meetings with more than about 2.5 hours of talking may fail at the final step.
-- If the limits become a problem, Groq's paid plan costs about $0.11 per hour of audio. No code change needed.
+The call isn't playing through your computer's **default** output.
+- Play something during `meet check`.
+- Set the speaker in Meet or Zoom to **System default** / **Same as system**.
+- Connect headphones *before* you start, and don't switch mid-call.
+- **Mac:** Sound → Output must be the **Multi-Output Device**.
+
+</details>
+
+<details>
+<summary><b><code>me: NOTHING HEARD</code></b></summary>
+<br>
+
+- **Mac:** System Settings → Privacy & Security → Microphone → turn on Terminal.
+- **Windows:** Settings → Privacy & security → Microphone → "Let desktop apps access your microphone".
+- Check the default microphone in your sound settings.
+
+</details>
+
+<details>
+<summary><b>Both OK, but some speech is missing</b></summary>
+<br>
+
+Your audio is quieter than the silence threshold. Lower `MEET_SILENCE` in `meet.env` to below the "loud" number `meet check` prints.
+
+</details>
+
+<details>
+<summary><b>Wrong language in the transcript</b></summary>
+<br>
+
+Add `MEET_LANG=hi` or `MEET_LANG=en` to `meet.env`.
+
+</details>
+
+<details>
+<summary><b><code>meet: command not found</code></b></summary>
+<br>
+
+Open a new terminal window. On Linux, make sure `~/.local/bin` is on your PATH.
+
+</details>
+
+<br>
+
+## Privacy & limits
+
+- **Audio stays on your laptop.** Only the speech clips go to Groq for transcription, and only the transcript goes to Groq for the notes. Groq says it doesn't train on API data or keep it by default.
+- **Free tier:** about 8 hours of speech a day, shared by everyone on the same key. Silence doesn't count.
+- **Long meetings** are summarised in parts to fit the free limits, so they take a few minutes. Past about 2.5 hours of talking, the last step may fail.
+- **Need more?** Groq's paid plan is about $0.11 per hour of audio. No code change.
+
+<br>
+
+<div align="center">
+<sub>Made at Omelo. Run the install command again any time to update; your key is kept.</sub>
+</div>
