@@ -1,19 +1,18 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = [
-#   "soundcard", "numpy", "groq", "pystray", "pillow",
-#   "PyGObject; sys_platform == 'linux'",
-# ]
+# dependencies = ["soundcard", "numpy", "groq", "PySide6-Essentials"]
 # ///
-"""Tray / menu-bar icon for meet: click Start, click Stop, get a notification when notes are ready.
+"""Tray / menu-bar icon for meet: click to start, click to stop, get a notification when notes are ready.
 
     meet tray
 
-Grey ring = idle, red dot = recording, amber dot = writing notes.
-Meetings are named automatically from their notes.
+Left-click starts and stops (on a Mac, click opens the menu). Right-click opens the menu.
+White wave = ready, red = recording, amber = writing notes. Meetings are named from their notes.
 """
 import datetime
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -22,88 +21,149 @@ import time
 if sys.stdout is None:  # started without a console (e.g. at login on Windows)
     sys.stdout = sys.stderr = open(os.devnull, "w")
 
-import pystray  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
+from PySide6.QtCore import QObject, QRectF, Qt, QTimer, Signal  # noqa: E402
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon  # noqa: E402
 
 import meet  # noqa: E402
 
-
-def dot(color, ring=False):
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    if ring:
-        draw.ellipse((10, 10, 54, 54), outline=color, width=6)
-    else:
-        draw.ellipse((8, 8, 56, 56), fill=color)
-    return img
+WAVE = (0.38, 0.72, 1.0, 0.72, 0.38)  # bar heights of the sound-wave mark
 
 
-ICONS = {"idle": dot("#9aa4b2", ring=True), "rec": dot("#f85149"), "busy": dot("#d29922")}
+def icon(state):
+    """The sound-wave mark: bare when ready, on a red tile when recording, amber while writing."""
+    size = 128
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    tile = {"rec": "#f85149", "busy": "#e3a008"}.get(state)
+    if tile:
+        p.setBrush(QColor(tile))
+        p.drawRoundedRect(QRectF(0, 0, size, size), 30, 30)
+    p.setBrush(QColor("#ffffff"))
+    bar, gap = 14, 8
+    left = (size - (len(WAVE) * bar + (len(WAVE) - 1) * gap)) / 2
+    for i, h in enumerate(WAVE):
+        height = h * (size * (0.62 if tile else 0.86))
+        p.drawRoundedRect(QRectF(left + i * (bar + gap), (size - height) / 2, bar, height), bar / 2, bar / 2)
+    p.end()
+    return QIcon(pix)
 
 
-def notify(icon, title, message):
+def default_app(mime):
     try:
-        if sys.platform == "darwin":
-            script = f'display notification {message!r} with title {title!r}'.replace("'", '"')
-            subprocess.run(["osascript", "-e", script], check=False)
-        elif sys.platform.startswith("linux"):
-            subprocess.run(["notify-send", "-a", "meet", title, message], check=False)
-        else:
-            icon.notify(message, title)
+        out = subprocess.run(["xdg-mime", "query", "default", mime], capture_output=True, text=True, timeout=5)
+        return out.stdout.strip()
     except Exception:
-        pass  # a missing notifier never stops the recording
+        return ""
 
 
-def open_path(path):
+def open_path(path, folder=False):
     if sys.platform == "darwin":
-        subprocess.run(["open", str(path)], check=False)
-    elif sys.platform.startswith("linux"):
-        subprocess.run(["xdg-open", str(path)], check=False)
-    else:
+        subprocess.Popen(["open", str(path)])
+    elif sys.platform == "win32":
         os.startfile(path)  # noqa: S606
+    elif folder:
+        # Prefer a real file manager: many Linux setups open folders in a terminal by default.
+        fm = next((f for f in ("nautilus", "dolphin", "thunar", "nemo", "pcmanfm-qt", "pcmanfm", "caja")
+                   if shutil.which(f)), None)
+        subprocess.Popen([fm, str(path)] if fm else ["xdg-open", str(path)])
+    else:
+        # .md often has no app set on Linux; fall back to the app for plain text.
+        app = default_app("text/markdown") or default_app("text/plain")
+        if app and shutil.which("gtk-launch"):
+            subprocess.Popen(["gtk-launch", app.removesuffix(".desktop"), str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path)])
 
 
-class Tray:
-    def __init__(self):
-        self.state, self.started, self.halt = "idle", 0.0, threading.Event()
-        self.last = None  # folder of the last finished meeting
-        self.icon = pystray.Icon("meet", ICONS["idle"], "meet", menu=pystray.Menu(
-            pystray.MenuItem(lambda _: self.status(), None, enabled=False),
-            pystray.MenuItem(lambda _: "Stop notes" if self.state == "rec" else "Start notes",
-                             self.toggle, default=True, enabled=lambda _: self.state != "busy"),
-            pystray.MenuItem("Open last notes", lambda: open_path(self.last / "notes.md"),
-                             enabled=lambda _: self.last is not None),
-            pystray.MenuItem("Open meetings folder", lambda: open_path(meet.ROOT)),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Quit", self.quit, enabled=lambda _: self.state == "idle"),
-        ))
+def latest_notes():
+    notes = list(meet.ROOT.glob("*/notes.md"))
+    return max(notes, key=lambda p: p.stat().st_mtime) if notes else None
+
+
+class Tray(QObject):
+    changed = Signal()
+    message = Signal(str, str)
+
+    def __init__(self, app):
+        super().__init__()
+        self.app, self.state, self.started, self.halt = app, "idle", 0.0, threading.Event()
+        self.icons = {s: icon(s) for s in ("idle", "rec", "busy")}
+        self.tray = QSystemTrayIcon(self.icons["idle"])
+
+        menu = QMenu()
+        self.status_item = menu.addAction("Ready")
+        self.status_item.setEnabled(False)
+        self.toggle_item = menu.addAction("Start notes", self.toggle)
+        menu.addSeparator()
+        self.last_item = menu.addAction("Open last notes", lambda: open_path(latest_notes()))
+        menu.addAction("Open meetings folder", lambda: open_path(meet.ROOT, folder=True))
+        menu.addSeparator()
+        self.quit_item = menu.addAction("Quit", app.quit)
+        self.menu = menu  # keep a reference: Qt drops menus that Python garbage-collects
+        self.tray.setContextMenu(menu)
+        self.tray.activated.connect(self.clicked)
+
+        self.changed.connect(self.refresh)
+        self.message.connect(self.notify)
+        self.clock = QTimer(self, interval=1000, timeout=self.refresh)
+        self.clock.start()
+        meet.ROOT.mkdir(parents=True, exist_ok=True)
+        self.refresh()
+        self.tray.show()
+
+    def clicked(self, reason):
+        # macOS opens the menu on click by itself; elsewhere a left-click starts or stops.
+        if reason == QSystemTrayIcon.ActivationReason.Trigger and sys.platform != "darwin":
+            self.toggle()
 
     def status(self):
         if self.state == "rec":
             s = int(time.monotonic() - self.started)
-            return f"● Recording  {s // 60:02d}:{s % 60:02d}"
+            return f"Recording  {s // 60:02d}:{s % 60:02d}"
         return "Writing notes…" if self.state == "busy" else "Ready"
+
+    def refresh(self):
+        self.tray.setIcon(self.icons[self.state])
+        self.tray.setToolTip(f"meet · {self.status()}")
+        self.status_item.setText(self.status())
+        self.toggle_item.setText("Stop notes" if self.state == "rec" else "Start notes")
+        self.toggle_item.setEnabled(self.state != "busy")
+        self.last_item.setEnabled(latest_notes() is not None)
+        self.quit_item.setEnabled(self.state == "idle")
+
+    def notify(self, title, text):
+        try:
+            if sys.platform.startswith("linux") and shutil.which("notify-send"):
+                subprocess.Popen(["notify-send", "-a", "meet", title, text])
+            elif sys.platform == "darwin":
+                script = f"display notification {text!r} with title {title!r}".replace("'", '"')
+                subprocess.Popen(["osascript", "-e", script])
+            else:
+                self.tray.showMessage(title, text)
+        except Exception:
+            pass  # a missing notifier never stops the recording
 
     def set(self, state):
         self.state = state
-        self.icon.icon = ICONS[state]
-        self.icon.title = f"meet: {self.status()}"
-        self.icon.update_menu()
+        self.changed.emit()  # widgets are only touched on the UI thread
 
     def toggle(self):
         if self.state == "idle":
             self.halt = threading.Event()
             self.started = time.monotonic()
-            threading.Thread(target=self.run, daemon=True).start()
             self.set("rec")
-            notify(self.icon, "meet", "Recording. Click the icon and choose Stop notes when the meeting ends.")
+            threading.Thread(target=self.run, daemon=True).start()
+            self.message.emit("meet · recording", "Click the icon again when the meeting ends.")
         elif self.state == "rec":
             self.halt.set()
 
     def run(self):
         folder = meet.ROOT / f"{datetime.datetime.now():%Y-%m-%d_%H%M}_meeting"
         folder.mkdir(parents=True, exist_ok=True)
-        threading.Thread(target=self.tick, daemon=True).start()
         try:
             meet.capture(folder, halt=self.halt)
             self.set("busy")
@@ -111,31 +171,25 @@ class Tray:
             try:
                 title = meet.title_for(notes)
                 named = folder.with_name(f"{folder.name.rsplit('_', 1)[0]}_{meet.slug(title)}")
-                folder = folder.rename(named) if not named.exists() else folder
+                if not named.exists():
+                    folder.rename(named)
             except Exception:
                 title = "Meeting"  # notes are saved; only the nicer name failed
-            self.last = folder
-            notify(self.icon, f"Notes ready: {title}", meet.summary_of(notes)[:200] or str(folder))
+            self.message.emit(f"Notes ready · {title}", meet.summary_of(notes)[:200] or "Open them from the icon.")
         except SystemExit as e:  # meet.process exits with a message when something fails
-            notify(self.icon, "meet: notes failed", f"{e.code}"[:200])
+            self.message.emit("meet · notes failed", f"{e.code}"[:200])
         except Exception as e:
-            notify(self.icon, "meet: something went wrong", f"{e}"[:200])
+            self.message.emit("meet · something went wrong", f"{e}"[:200])
         finally:
             self.set("idle")
 
-    def tick(self):
-        while self.state != "idle" or not self.halt.is_set():
-            if self.state == "rec":
-                self.icon.title = f"meet: {self.status()}"
-                self.icon.update_menu()
-            time.sleep(1)
-            if self.state == "idle" and self.halt.is_set():
-                break
-
-    def quit(self):
-        self.icon.stop()
-
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # let Ctrl+C close it; Qt's loop would swallow it
+    app = QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(False)
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        sys.exit("No tray found. On GNOME, install the AppIndicator extension; or use plain `meet`.")
+    tray = Tray(app)
     print("meet is in your tray / menu bar. Keep this window open (or minimised) while you use it.")
-    Tray().icon.run()
+    sys.exit(app.exec())

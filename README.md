@@ -104,7 +104,7 @@ meet redo <folder>         # retry the transcript and notes on a saved recording
 meet tray                  # a tray / menu-bar icon instead: click Start, click Stop
 ```
 
-**Prefer clicking?** `meet tray` puts an icon in the Mac menu bar, the Windows tray or your Linux bar. Grey ring = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named automatically from what was said.
+**Prefer clicking?** `meet tray` puts an icon in the Mac menu bar, the Windows tray or your Linux bar. Click to start, click again to stop. White wave = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named automatically from what was said.
 
 > [!TIP]
 > Put headphones on **before** you start. On speakers, your mic hears the call too and every line shows up twice.

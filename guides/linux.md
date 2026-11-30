@@ -53,15 +53,9 @@ Run this once and leave the window open (or minimised):
 meet tray
 ```
 
-An icon appears in your bar's **tray**. **Click it → Start notes** when the meeting starts, **Stop notes** when it ends. Grey ring = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
+An icon appears in your bar's **tray**. **Click it** to start when the meeting starts, **click again** to stop. Right-click for the menu (open last notes, open the meetings folder). White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
 
-It needs a bar that shows tray icons (Waybar, KDE, XFCE do; on GNOME install the "AppIndicator" extension). The first run builds a small library. If that fails on Ubuntu/Debian, install:
-
-```sh
-sudo apt install libgirepository-2.0-dev libcairo2-dev pkg-config gir1.2-ayatanaappindicator3-0.1
-```
-
-`meet` itself keeps working either way.
+It needs a bar that shows tray icons (Waybar, Quickshell, KDE and XFCE do; on GNOME install the "AppIndicator" extension). The first run downloads the tray library once (about 80 MB).
 
 ## If something's wrong
 

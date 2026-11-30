@@ -62,7 +62,7 @@ Run this once and leave the window open (or minimised):
 meet tray
 ```
 
-An icon appears in the **tray** next to the clock (click the ^ arrow if it's hidden). **Click it → Start notes** when the meeting starts, **Stop notes** when it ends. Grey ring = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
+An icon appears in the **tray** next to the clock (click the ^ arrow if it's hidden). **Click it** to start when the meeting starts, **click again** to stop. Right-click for the menu (open last notes, open the meetings folder). White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
 
 ## If something's wrong
 
