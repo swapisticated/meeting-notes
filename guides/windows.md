@@ -39,7 +39,7 @@ Both lines should say **OK**. If not, see "If something's wrong" below.
 3. In PowerShell, run `meet` followed by a name for the meeting:
 
    ```powershell
-   meet pfe call
+   meet design review
    ```
 
 4. When the meeting ends, click the PowerShell window and press **Ctrl + C**.

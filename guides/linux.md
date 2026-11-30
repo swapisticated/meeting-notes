@@ -32,7 +32,7 @@ Both lines should say **OK**.
 2. Run `meet` followed by a name for the meeting:
 
    ```sh
-   meet pfe call
+   meet design review
    ```
 
 3. When the meeting ends, press **Ctrl + C** in the terminal.

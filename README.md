@@ -24,15 +24,15 @@ No bot in the call. No subscription. No server.
 <br>
 
 ```console
-$ meet pfe call
+$ meet design review
   me:   MacBook Pro Microphone
   them: BlackHole 2ch
-Recording to ~/meetings/2026-12-01_1100_pfe-call. Ctrl+C to stop.
+Recording to ~/meetings/2026-12-01_1100_design-review. Ctrl+C to stop.
 42:17^C
 Transcribing me: 12m40s of speech...
 Transcribing them: 24m05s of speech...
 Writing notes...
-Done: ~/meetings/2026-12-01_1100_pfe-call/notes.md
+Done: ~/meetings/2026-12-01_1100_design-review/notes.md
 ```
 
 <br>
@@ -42,7 +42,7 @@ Done: ~/meetings/2026-12-01_1100_pfe-call/notes.md
 Every meeting gets its own folder:
 
 ```
-~/meetings/2026-12-01_1100_pfe-call/
+~/meetings/2026-12-01_1100_design-review/
 ├── notes.md          summary · minutes · decisions · action items · open questions
 ├── transcript.md     every line, timestamped, "me" vs "them"
 └── audio.wav         the full recording
@@ -54,20 +54,20 @@ Every meeting gets its own folder:
 
 ```markdown
 ## Summary
-Quick sync on whether the push overhaul ships this week. Backend is done; CIO
-templates need two more days, so the ship date moved to Thursday. WhatsApp in
-this release is still undecided.
+Quick sync on whether the new onboarding ships this week. Backend is done;
+the email templates need two more days, so launch moved to Thursday. Whether
+the referral banner goes in this release is still undecided.
 
 ## Decisions
-- Push overhaul ships Thursday.
+- New onboarding launches Thursday.
 
 ## Action items
-- Deep: finish the CIO templates. Deadline: before Thursday.
-- Kaushik: test on Android and send the report. Deadline: Wednesday evening.
-- Owner not stated: check with Amogh whether WhatsApp goes in this release.
+- Priya: finish the email templates. Deadline: before Thursday.
+- Arjun: test on Android and send the report. Deadline: Wednesday evening.
+- Owner not stated: decide whether the referral banner goes in this release.
 
 ## Open questions
-- Does WhatsApp go in this release?
+- Does the referral banner go in this release?
 ```
 
 </details>
@@ -140,7 +140,7 @@ Everything lives in `~/meeting-notes/meet.env`.
 | Setting | What it does |
 | :-- | :-- |
 | `GROQ_API_KEY` | **Required.** Your Groq key. |
-| `MEET_NAME` | Your name, so the notes say "Swapnil" instead of "me". |
+| `MEET_NAME` | Your name, so the notes use it instead of "me". |
 | `MEET_DIR` | Where meetings are saved. Default `~/meetings`. |
 | `MEET_LANG` | Force a language, e.g. `hi` or `en`. Default: auto-detect. |
 | `MEET_SILENCE` | How quiet counts as silence. Default `0.006`. |
@@ -209,5 +209,5 @@ Open a new terminal window. On Linux, make sure `~/.local/bin` is on your PATH.
 <br>
 
 <div align="center">
-<sub>Made at Omelo. Run the install command again any time to update; your key is kept.</sub>
+<sub>Run the install command again any time to update; your key is kept.</sub>
 </div>
