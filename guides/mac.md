@@ -1,0 +1,76 @@
+# Meeting notes on a Mac: getting started
+
+Takes about 10 minutes, once. You need the Groq key from Swapnil and a pair of headphones.
+
+## 1. Install
+
+1. Press **Cmd + Space**, type **Terminal**, press Enter.
+2. Paste this and press Enter:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.sh | sh
+   ```
+
+3. When asked, paste the **Groq key** and type **your name**.
+4. It installs **BlackHole**, a free tool that lets the Mac record call audio. If it asks for your Mac password, type it (nothing shows while you type) and press Enter.
+   If it says to download BlackHole instead, open https://existential.audio/blackhole/, install **BlackHole 2ch**, then continue.
+5. **Restart the Mac.**
+
+## 2. Set up sound (once)
+
+macOS doesn't let apps hear call audio on their own. This sends the sound to your headphones and to BlackHole at the same time.
+
+1. Press **Cmd + Space**, type **Audio MIDI Setup**, press Enter.
+2. Click **+** at the bottom left, then **Create Multi-Output Device**.
+3. In the list on the right, tick your **headphones** first, then **BlackHole 2ch**.
+4. Close the window.
+
+## 3. Check it works
+
+1. Connect your headphones.
+2. Open **System Settings → Sound → Output** and choose **Multi-Output Device**.
+3. Play any YouTube video.
+4. Open a **new** Terminal window and run:
+
+   ```sh
+   meet check
+   ```
+
+5. Talk for a few seconds while it runs. If macOS asks whether Terminal can use the microphone, click **Allow**, then run `meet check` again.
+
+Both lines should say **OK**. If not, see "If something's wrong" below.
+
+## Every meeting
+
+1. Connect headphones and set **Sound → Output** to **Multi-Output Device**.
+   Volume keys don't work on it, so set the volume on your headphones first.
+2. In Meet or Zoom, set the speaker to **System default** / **Same as system**.
+3. In Terminal, run `meet` followed by a name for the meeting:
+
+   ```sh
+   meet pfe call
+   ```
+
+4. When the meeting ends, click the Terminal window and press **Ctrl + C** (Control, not Cmd).
+5. Wait for **Done**. An hour-long meeting takes a few minutes.
+6. After the meeting, set **Sound → Output** back to your headphones.
+
+Your notes are in the **meetings** folder in your home folder. To open it:
+
+```sh
+open ~/meetings
+```
+
+Each meeting has its own folder with `notes.md` (summary, decisions, action items) and `transcript.md`.
+
+## If something's wrong
+
+| Problem | Fix |
+| --- | --- |
+| `them: NOTHING HEARD` | Output isn't the Multi-Output Device, or nothing was playing. In Meet or Zoom, set the speaker to System default. |
+| `me: NOTHING HEARD` | System Settings → Privacy & Security → Microphone → turn on **Terminal**. |
+| `meet: command not found` | Close Terminal and open a new window. |
+| No sound in headphones | In Audio MIDI Setup, make sure your headphones are ticked in the Multi-Output Device. |
+| Notes failed after the meeting | The recording is saved. Run the `meet redo …` command it printed. |
+
+To update later, run the install command from step 1 again. Your key is kept.

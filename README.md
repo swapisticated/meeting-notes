@@ -4,6 +4,13 @@ Records a call on your laptop (your mic plus the call audio), transcribes it, an
 
 Only one person per meeting needs to run it. The call audio already includes everyone else.
 
+## Getting started
+
+Step-by-step guide for your computer:
+- [Mac](guides/mac.md)
+- [Windows](guides/windows.md)
+- [Linux](guides/linux.md)
+
 ## Install
 
 **macOS / Linux**
