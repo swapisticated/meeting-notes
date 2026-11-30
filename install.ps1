@@ -17,10 +17,12 @@ $env:Path = "$Bin;$env:Path"
 
 New-Item -ItemType Directory -Force -Path $Dir, $Bin | Out-Null
 Invoke-WebRequest "$Raw/meet.py" -OutFile (Join-Path $Dir "meet.py") -UseBasicParsing
+Invoke-WebRequest "$Raw/tray.py" -OutFile (Join-Path $Dir "tray.py") -UseBasicParsing
 
 $EnvFile = Join-Path $Dir "meet.env"
 if (-not (Test-Path $EnvFile)) {
-    $key = Read-Host "Groq API key (ask Swapnil, or create one free at https://console.groq.com/keys)"
+    $secret = Read-Host "Groq API key (ask Swapnil, or create one free at https://console.groq.com/keys)" -AsSecureString
+    $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret))
     $name = Read-Host "Your name (so the notes can name you)"
     [IO.File]::WriteAllText($EnvFile, "GROQ_API_KEY=$key`nMEET_NAME=$name`n")
 }
@@ -44,5 +46,6 @@ Done. Open a new PowerShell window, put headphones on, play a video, and run:
   meet check            test that your mic and the call audio are both heard
 Then for a meeting:
   meet standup          records until Ctrl+C, then writes notes
+  meet tray             or: a tray icon with Start / Stop
 Meetings are saved in $HOME\meetings\
 "@

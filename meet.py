@@ -190,7 +190,8 @@ def meter(elapsed, tick):
     return f"\r {dot} {BOLD}REC{RESET} {elapsed // 60:02d}:{elapsed % 60:02d}   {waves}{CLEAR}"
 
 
-def capture(folder, seconds=None):
+def capture(folder, seconds=None, halt=None):
+    """Record until Ctrl+C, `seconds` pass, or the `halt` event is set (the tray's Stop)."""
     print(BANNER)
     stop = threading.Event()
     LEVELS.clear()
@@ -209,7 +210,7 @@ def capture(folder, seconds=None):
             time.sleep(0.15)
             tick += 1
             elapsed = int(time.monotonic() - start)
-            if seconds is not None and elapsed >= seconds:
+            if (seconds is not None and elapsed >= seconds) or (halt is not None and halt.is_set()):
                 break
             if TTY:
                 print(meter(elapsed, tick), end="", flush=True)
@@ -431,6 +432,18 @@ def process(folder):
     (folder / "notes.md").write_text(notes, encoding="utf-8")
     finish(folder, notes)
     post_slack(title, notes)
+    return notes
+
+
+def title_for(notes):
+    """A short meeting title written from the notes, e.g. "Onboarding launch sync"."""
+    title = ask(groq(), "Write a title of 2 to 6 words for this meeting, in English. Reply with the title only.",
+                summary_of(notes) or notes[:3000])
+    return title.strip().strip('"').strip()
+
+
+def slug(text):
+    return re.sub(r"[^\w-]+", "-", text.lower()).strip("-")[:60] or "meeting"
 
 
 def check():
@@ -491,15 +504,19 @@ def test():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args == ["test"]:
+    if args == ["tray"]:
+        # The tray has its own packages (tray.py), so a failed tray install never breaks recording.
+        import subprocess
+
+        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("tray.py"))]))
+    elif args == ["test"]:
         test()
     elif args == ["check"]:
         check()
     elif args[:1] == ["redo"] and len(args) == 2:
         process(pathlib.Path(args[1]))
     else:
-        slug = re.sub(r"[^\w-]+", "-", " ".join(args) or "meeting").strip("-")
-        folder = ROOT / f"{datetime.datetime.now():%Y-%m-%d_%H%M}_{slug}"
+        folder = ROOT / f"{datetime.datetime.now():%Y-%m-%d_%H%M}_{slug(' '.join(args))}"
         folder.mkdir(parents=True)
         capture(folder)
         process(folder)

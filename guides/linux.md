@@ -44,6 +44,25 @@ Your notes are in `~/meetings/`, one folder per meeting, each with `notes.md` (s
 xdg-open ~/meetings
 ```
 
+
+## Prefer a button?
+
+Run this once and leave the window open (or minimised):
+
+```sh
+meet tray
+```
+
+An icon appears in your bar's **tray**. **Click it → Start notes** when the meeting starts, **Stop notes** when it ends. Grey ring = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named automatically from what was said.
+
+It needs a bar that shows tray icons (Waybar, KDE, XFCE do; on GNOME install the "AppIndicator" extension). The first run builds a small library. If that fails on Ubuntu/Debian, install:
+
+```sh
+sudo apt install libgirepository-2.0-dev libcairo2-dev pkg-config gir1.2-ayatanaappindicator3-0.1
+```
+
+`meet` itself keeps working either way.
+
 ## If something's wrong
 
 | Problem | Fix |

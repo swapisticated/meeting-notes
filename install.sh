@@ -68,7 +68,7 @@ fi
 export PATH="$BIN:$PATH"
 
 mkdir -p "$DIR" "$BIN"
-run "Downloading meet" curl -fsSL "$RAW/meet.py" -o "$DIR/meet.py"
+run "Downloading meet" sh -c "curl -fsSL '$RAW/meet.py' -o '$DIR/meet.py' && curl -fsSL '$RAW/tray.py' -o '$DIR/tray.py'"
 
 if [ -f "$DIR/meet.env" ]; then
     ok "Keeping your saved key"
@@ -125,6 +125,7 @@ printf '   %s│%s  %s2%s  headphones on, play any video                %s│%s\
 printf '   %s│%s  %s3%s  %smeet check%s                                   %s│%s\n' "$D" "$R" "$C" "$R" "$B" "$R" "$D" "$R"
 printf '   %s│%s                                                  %s│%s\n' "$D" "$R" "$D" "$R"
 printf '   %s│%s  %sin a meeting%s   %smeet standup%s                     %s│%s\n' "$D" "$R" "$D" "$R" "$B" "$R" "$D" "$R"
+printf '   %s│%s  %sor the icon%s    %smeet tray%s                        %s│%s\n' "$D" "$R" "$D" "$R" "$B" "$R" "$D" "$R"
 printf '   %s│%s  %snotes go to%s    ~/meetings/                      %s│%s\n' "$D" "$R" "$D" "$R" "$D" "$R"
 printf '   %s╰──────────────────────────────────────────────────╯%s\n' "$D" "$R"
 
