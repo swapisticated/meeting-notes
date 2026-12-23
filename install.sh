@@ -74,15 +74,34 @@ ok "Added the ${B}meet${R} command"
 run "Getting packages ready ${D}(first time takes a minute)${R}" uv run --quiet "$DIR/meet.py" test
 run "Getting setup ready" uv run --quiet "$DIR/setup.py" --warm
 
+has_blackhole() { system_profiler SPAudioDataType 2>/dev/null | grep -q BlackHole; }
+
 if [ "$(uname)" = "Darwin" ]; then
-    if system_profiler SPAudioDataType 2>/dev/null | grep -q BlackHole; then
+    if has_blackhole; then
         ok "BlackHole is installed"
-    elif command -v brew >/dev/null 2>&1; then
-        printf ' %s·%s Installing BlackHole %s(lets the Mac hear call audio; may ask for your password)%s\n' "$C" "$R" "$D" "$R"
-        brew install --cask blackhole-2ch
-        ok "BlackHole installed"
     else
-        printf ' %s!%s Install %sBlackHole 2ch%s from https://existential.audio/blackhole/\n' "$Y" "$R" "$B" "$R"
+        printf ' %s·%s Installing BlackHole %s(lets the Mac hear call audio; asks for your Mac password)%s\n' "$C" "$R" "$D" "$R"
+        if command -v brew >/dev/null 2>&1; then
+            brew install --cask blackhole-2ch </dev/tty || true
+        else
+            PKG="$(mktemp -d)/BlackHole2ch.pkg"
+            if curl -fsSL "https://existential.audio/downloads/BlackHole2ch-0.7.1.pkg" -o "$PKG"; then
+                sudo installer -pkg "$PKG" -target / </dev/tty || true
+            fi
+        fi
+        # BlackHole's installer says to restart the Mac. Nobody restarts in the middle of an
+        # install, and reloading the Mac's sound service loads the new driver just the same.
+        # Sound cuts out for a second while it reloads.
+        sudo killall -9 coreaudiod </dev/tty 2>/dev/null || true
+        i=0
+        while [ $i -lt 10 ] && ! has_blackhole; do sleep 1; i=$((i + 1)); done
+        if has_blackhole; then
+            ok "BlackHole installed ${D}(no restart needed)${R}"
+        else
+            # Setup notices this too: it finishes everything else and leaves only the sound step for later.
+            printf ' %s!%s BlackHole is not showing yet. Setup will finish the rest now; the sound step waits for your next restart.\n' "$Y" "$R"
+            printf '   %sIf it did not install: https://existential.audio/blackhole/%s\n' "$D" "$R"
+        fi
     fi
 fi
 

@@ -9,6 +9,9 @@
     meet redo <folder>      re-run transcript + notes on a saved recording
     meet test               self-check, no audio or network
 
+    meet setup              choose the AI, keys, name, folder (meet setup sound: Mac sound step only)
+    meet tray               the tray / menu-bar icon
+
 ("meet" is installed by install.sh / install.ps1; without it: uv run meet.py ...)
 
 Settings go in meet.env next to this file (see README.md):
@@ -244,15 +247,22 @@ def meter(elapsed, tick):
     return f"\r {dot} {BOLD}REC{RESET} {elapsed // 60:02d}:{elapsed % 60:02d}   {waves}{CLEAR}"
 
 
-def capture(folder, seconds=None, halt=None):
-    """Record until Ctrl+C, `seconds` pass, or the `halt` event is set (the tray's Stop)."""
+def capture(folder, seconds=None, halt=None, deaf=None):
+    """Record until Ctrl+C, `seconds` pass, or the `halt` event is set (the tray's Stop).
+
+    `deaf` is called at the start when the call's audio can't be recorded, so the tray can say so
+    while there is still a meeting to save; in a terminal the warning line is already on screen.
+    """
     if SHOW_BANNER:
         print(banner())
     stop = threading.Event()
     LEVELS.clear()
+    found = sources()
+    if deaf and "them" not in found:
+        deaf()
     threads = [
         threading.Thread(target=record, args=(who, dev, folder / f"{who}.pcm", stop), daemon=True)
-        for who, dev in sources().items()
+        for who, dev in found.items()
     ]
     for t in threads:
         t.start()
@@ -733,11 +743,11 @@ if __name__ == "__main__":
     if args == ["tray"]:
         launch_tray()
         print(f" {GREEN}✓{RESET} meet is in your tray / menu bar. You can close this terminal.")
-    elif args == ["setup"]:
+    elif args[:1] == ["setup"]:
         # Setup and the tray have their own packages, so a failed install there never breaks recording.
         import subprocess
 
-        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("setup.py"))]))
+        sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("setup.py")), *args[1:]]))
     elif args == ["test"]:
         test()
     elif args == ["check"]:

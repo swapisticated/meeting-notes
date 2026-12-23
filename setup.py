@@ -250,16 +250,46 @@ def step_folder(env):
     return "" if folder == default else str(folder)
 
 
+def mac_hears_calls():
+    """Whether BlackHole, the driver that lets a Mac record call audio, is loaded."""
+    import soundcard as sc
+
+    name = os.environ.get("MEET_LOOPBACK", "BlackHole").lower()
+    try:
+        return any(name in m.name.lower() for m in sc.all_microphones(include_loopback=True))
+    except Exception:
+        return False
+
+
 def step_mac():
+    """The one-time Mac sound setup. Returns False when it has to wait for a restart."""
+    import subprocess
+
     header(6, "Let your Mac hear the call")
+    if not mac_hears_calls():
+        # Never ask for a restart in the middle of setup: finish everything else, leave this for later.
+        console.print(Panel(
+            "BlackHole, the free driver that lets a Mac record call audio, isn't loaded yet.\n"
+            "It will be after the next time you restart your Mac. No need to do that now:\n"
+            "everything else is being set up, and your settings are saved.\n\n"
+            "After your next restart, run [bold]meet setup sound[/] to finish this last step.\n"
+            "[dim]Until then meet records your own microphone only.[/]",
+            border_style="yellow", padding=(0, 2), width=80,
+        ))
+        return False
+    try:
+        subprocess.Popen(["open", "-a", "Audio MIDI Setup"])  # opened for them: one step fewer to get wrong
+    except Exception:
+        pass
     console.print(Panel(
-        "[bold]1[/]  Restart the Mac if BlackHole was just installed\n"
-        "[bold]2[/]  Open [bold]Audio MIDI Setup[/] → [bold]+[/] → [bold]Create Multi-Output Device[/]\n"
-        "[bold]3[/]  Tick your headphones first, then [bold]BlackHole 2ch[/]\n"
-        "[bold]4[/]  Before meetings: System Settings → Sound → Output → [bold]Multi-Output Device[/]",
+        "[bold]Audio MIDI Setup[/] just opened. In it:\n"
+        "[bold]1[/]  Click [bold]+[/] at the bottom left → [bold]Create Multi-Output Device[/]\n"
+        "[bold]2[/]  Tick your [bold]headphones[/] first, then [bold]BlackHole 2ch[/]\n"
+        "[bold]3[/]  Open System Settings → Sound → Output and pick [bold]Multi-Output Device[/]\n\n"
+        "[dim]Step 3 is also what you do before each meeting, so the call is recorded.[/]",
         border_style="dim", padding=(0, 2), width=80,
     ))
-    ask(questionary.confirm("Done (or will do it later)?", default=True, style=STYLE, qmark="  ›"))
+    return ask(questionary.confirm("Done? (No skips the sound test for now)", default=True, style=STYLE, qmark="  ›"))
 
 
 ICON = pathlib.Path(__file__).with_name("icon.png")
@@ -412,6 +442,8 @@ def done(folder):
     table.add_row("meet standup", "or record from the terminal, Ctrl+C to stop")
     table.add_row("meet check", "test your audio again")
     table.add_row("meet setup", "change any of these settings")
+    if sys.platform == "darwin" and not mac_hears_calls():
+        table.add_row("meet setup sound", "[yellow]finish the sound step after your next restart[/]")
     console.print()
     console.print(Panel(table, title="[bold green]✓ You're set[/]", title_align="left",
                         subtitle=f"[dim]notes go to {folder}[/]", subtitle_align="left",
@@ -441,18 +473,23 @@ def main():
     ok(f"Saved to {meet.CONFIG}")
     use(env)
     meet.ROOT = pathlib.Path(env["MEET_DIR"] or pathlib.Path.home() / "meetings")
-    if sys.platform == "darwin":
-        step_mac()
-    audio_check()
+    if sys.platform != "darwin" or step_mac():
+        audio_check()
     step_tray()
     done(meet.ROOT)
+
+
+def sound():
+    """`meet setup sound`: only the Mac sound step and the audio test, for after a restart."""
+    if sys.platform != "darwin" or step_mac():
+        audio_check()
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--warm":
         sys.exit(0)  # the installer calls this just to download the packages
     try:
-        main()
+        sound() if sys.argv[1:] == ["sound"] else main()
     except KeyboardInterrupt:
         console.print("\n    [dim]Setup cancelled. Run[/] meet setup [dim]any time.[/]\n")
         sys.exit(1)

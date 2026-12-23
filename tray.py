@@ -154,6 +154,12 @@ class Tray(QObject):
         except Exception:
             pass  # a missing notifier never stops the recording
 
+    def deaf(self):
+        """Said at the start of a recording that will only have the user's own microphone on it."""
+        fix = "Run `meet setup sound` to finish the Mac sound setup." if sys.platform == "darwin" else "Run `meet check` to see why."
+        print("Call audio is not being recorded: no call-audio device.")
+        self.message.emit("meet · can't hear the call", f"Only your microphone is being recorded. {fix}")
+
     def set(self, state):
         self.state = state
         self.changed.emit()  # widgets are only touched on the UI thread
@@ -172,7 +178,7 @@ class Tray(QObject):
         folder = meet.ROOT / f"{datetime.datetime.now():%Y-%m-%d_%H%M}_meeting"
         folder.mkdir(parents=True, exist_ok=True)
         try:
-            meet.capture(folder, halt=self.halt)
+            meet.capture(folder, halt=self.halt, deaf=self.deaf)
             if time.monotonic() - self.started < 15:  # a stray click, not a meeting
                 shutil.rmtree(folder)
                 print("Under 15 seconds: recording discarded.")

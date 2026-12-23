@@ -2,9 +2,10 @@
 
 # meeting-notes
 
-**A free AI note taker that lives on your laptop.**
+**An AI note taker that lives on your laptop.**
 
-Hit record, talk, hit Ctrl+C. Get the transcript, minutes, decisions and action items.<br>
+Click record, have your meeting, click stop. Get the transcript and proper minutes:<br>
+who said what, decisions, action items, open questions.<br>
 No bot in the call. No subscription. No server.
 
 <br>
@@ -12,12 +13,11 @@ No bot in the call. No subscription. No server.
 ![macOS](https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![Cost](https://img.shields.io/badge/cost-%240-22c55e?style=for-the-badge)
-![Groq](https://img.shields.io/badge/powered%20by-Groq-F55036?style=for-the-badge)
+![Cost](https://img.shields.io/badge/free%20to%20run-22c55e?style=for-the-badge)
 
 <br>
 
-[Install](#install) &nbsp;·&nbsp; [Use](#use) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting)
+[Install](#install) &nbsp;·&nbsp; [Use](#use) &nbsp;·&nbsp; [Which AI](#which-ai-does-the-work) &nbsp;·&nbsp; [Settings](#settings) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Limits](#privacy--limits)
 
 </div>
 
@@ -31,12 +31,12 @@ No bot in the call. No subscription. No server.
 
 ## What you get
 
-Every meeting gets its own folder:
+Every meeting gets its own folder, named from what was discussed:
 
 ```
-~/meetings/2026-12-01_1100_design-review/
-├── notes.md          summary · minutes · decisions · action items · open questions
-├── transcript.md     every line, timestamped, "me" vs "them"
+~/meetings/2026-12-01_1100_onboarding-launch-sync/
+├── notes.md          the minutes
+├── transcript.md     what was said, timestamped, "me" vs "them"
 └── audio.wav         the full recording
 ```
 
@@ -45,32 +45,51 @@ Every meeting gets its own folder:
 <br>
 
 ```markdown
+# Product and design: whether the new onboarding ships this week
+
+**When:** 1 December 2026, about 14 minutes
+**Who:** Product: Priya. Engineering: Arjun. Design: Meera recorded the call.
+
 ## Summary
-Quick sync on whether the new onboarding ships this week. Backend is done;
-the email templates need two more days, so launch moved to Thursday. Whether
-the referral banner goes in this release is still undecided.
+The team met to decide whether the new onboarding can ship this week. The backend
+is finished, but the email templates need two more days, so the launch moved from
+Tuesday to Thursday. Android has not been tested yet and Arjun took that on.
+Whether the referral banner goes into this release was raised and left open.
+
+## Minutes
+### Launch date (Priya)
+- Backend work is done and merged.
+- The email templates need two more days; Priya will not launch without them.
+- Launch moved to Thursday.
+
+### Android testing (Arjun)
+- Nobody has run the new flow on Android yet.
+- Arjun will test it and send a report.
 
 ## Decisions
-- New onboarding launches Thursday.
+- The new onboarding launches Thursday. The referral banner was not decided.
 
 ## Action items
-- Priya: finish the email templates. Deadline: before Thursday.
-- Arjun: test on Android and send the report. Deadline: Wednesday evening.
-- Owner not stated: decide whether the referral banner goes in this release.
+- Priya: finish the email templates. Before Thursday.
+- Arjun: test on Android and send the report. Wednesday evening.
+- Owner not stated: decide whether the referral banner goes in this release. No deadline stated.
 
 ## Open questions
 - Does the referral banner go in this release?
+
+## Not clear in the audio
+- The name of the email vendor Priya mentioned.
 ```
 
 </details>
+
+The notes only contain what was said. When the recording doesn't settle who said something, or a deadline was never stated, they say so instead of guessing.
 
 <br>
 
 ## Install
 
-One command. It installs everything, then walks you through a short setup: which AI does the work (free with a [Groq key](https://console.groq.com/keys), or better transcripts and minutes with an OpenAI key), your name, names the notes should spell right, Slack (optional), where to save, and an audio check. Setup tries the AI for real before it finishes, so a wrong key or model shows up there and not after a meeting.
-
-Afterwards meet is an app: it sits in the menu bar or tray, starts when you log in, and you can open it from Spotlight (Mac) or your app launcher (Linux) like any other.
+One command. It installs everything, then walks you through a two-minute setup.
 
 **macOS / Linux**
 
@@ -84,30 +103,38 @@ curl -fsSL https://raw.githubusercontent.com/swapisticated/meeting-notes/main/in
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.ps1 | iex"
 ```
 
-Then follow the 5-minute guide for your computer:
+Setup asks, in order:
 
-<div align="center">
+1. **Which AI does the work**, and its key. Free with a [Groq key](https://console.groq.com/keys), or better transcripts and minutes with an OpenAI key. See [Which AI](#which-ai-does-the-work).
+2. **Your name**, so the notes use it instead of "me".
+3. **Names the notes should spell right**: your company, teammates, products.
+4. **Slack** (optional) and **where to save** meetings.
+5. **An audio test**: six seconds to confirm your mic and the call are both heard.
 
-**[Mac guide](guides/mac.md)** &nbsp;&nbsp;·&nbsp;&nbsp; **[Windows guide](guides/windows.md)** &nbsp;&nbsp;·&nbsp;&nbsp; **[Linux guide](guides/linux.md)**
+Before it finishes, setup checks the key, checks that the key can use the chosen models, and makes one real request for the transcript and one for the minutes. A wrong key or a retired model shows up here, not after your first meeting.
 
-</div>
+Afterwards **meet is an app**. It sits in the menu bar (Mac) or tray, starts when you log in, and opens from Spotlight or your app launcher like any other app.
+
+Step-by-step guides: **[Mac](guides/mac.md)** &nbsp;·&nbsp; **[Windows](guides/windows.md)** &nbsp;·&nbsp; **[Linux](guides/linux.md)**
 
 > [!NOTE]
-> Macs need a one-time sound setup (free BlackHole driver), because macOS doesn't let apps hear call audio on their own. The installer and the Mac guide walk you through it.
+> **Macs** need a free sound driver (BlackHole) and a one-time sound setup, because macOS doesn't let apps hear call audio on their own. The installer adds the driver and loads it without restarting the Mac. If your Mac won't load it until a restart, setup finishes everything else and leaves only that step: run `meet setup sound` after you next restart.
 
 <br>
 
 ## Use
 
-```sh
-meet check                 # 6-second test: are your mic and the call audio both heard?
-meet weekly standup        # record until Ctrl+C, then write the notes
-meet redo <folder>         # retry the transcript and notes on a saved recording
-meet tray                  # bring back the tray icon if you quit it
-meet setup                 # change your key, name, Slack or folder
-```
+**Click the meet icon** to start, click again to stop. White wave = ready, red = recording, amber = writing the notes. A notification tells you when the notes are ready. If meet can't hear the call when you start, it tells you right then, not afterwards.
 
-**Prefer clicking?** Setup puts a meet icon in your Mac menu bar, Windows tray or Linux bar, and starts it at login. Click it to start, click again to stop. No terminal needed. White wave = ready, red = recording, amber = writing notes. You get a notification when the notes are ready, and the meeting is named from what was said.
+From a terminal:
+
+```sh
+meet weekly standup        # record until Ctrl+C, then write the notes
+meet check                 # 6-second test: are your mic and the call audio both heard?
+meet redo <folder>         # redo the transcript and notes of a saved recording
+meet setup                 # change the AI, keys, name, Slack or folder
+meet tray                  # bring the icon back if you quit it
+```
 
 > [!TIP]
 > Put headphones on **before** you start. On speakers, your mic hears the call too and every line shows up twice.
@@ -116,77 +143,83 @@ Only **one person per meeting** needs to run it. The call audio already has ever
 
 <br>
 
-## How it works
+## Which AI does the work
+
+Two jobs need an AI: turning the recording into a transcript, and writing the minutes from it. Each can run on a different service.
+
+| | Free: Groq | Best: OpenAI |
+| :-- | :-- | :-- |
+| Cost | $0 | About $0.18 for a 25-minute call (measured, December 2026 prices) |
+| Transcript | Written in English whatever was spoken. Names and mixed Hindi-English come out rougher | As spoken, including mixed languages. Names come out right far more often |
+| Timestamps | Every line | One per minute |
+| Minutes | Fine for a clear English call. Can mix up who said what and add tasks nobody took | Keeps to what was said, and says when something isn't clear |
+| Limit | About 30 minutes of speech per hour per model (two models are used, then it waits) | None in normal use |
+
+You can also mix: the free transcript with OpenAI writing the minutes costs about $0.03 a call and fixes most of what goes wrong in the notes. Setup offers all three, plus any other service that speaks the OpenAI API format.
 
 ```
   your mic ─┐
-            ├─► cut the silence ─► Groq Whisper ─► transcript.md ─► Groq gpt-oss-120b ─► notes.md
-call audio ─┘                      (speech → text)                  (writes the minutes)
+            ├─► cut the silence ─► speech AI ─► transcript.md ─► notes AI ─► notes.md
+call audio ─┘
 ```
 
-- **Records two tracks:** your microphone ("me") and whatever your computer is playing ("them"). That's how it tells you apart from everyone else without guessing.
-- **Cuts the silence** before uploading. Faster, uses less of the free quota, and stops Whisper inventing words in quiet parts.
-- **Handles Hinglish.** Whatever language is spoken, the transcript is written in English, so mixed Hindi-English calls stay readable.
-- **Long calls finish.** Every transcribed clip is saved as it goes, two Whisper models share the free hourly limit, and it waits instead of failing when both run out.
-- **Never loses a meeting.** Audio is written to disk every half second. If anything fails after recording, `meet redo` picks it up.
+- **Two tracks:** your microphone ("me") and whatever your computer plays ("them"). That's how it tells you apart from everyone else.
+- **Silence is cut** before uploading. Faster, cheaper, and the speech AI can't invent words in quiet parts.
+- **Fast:** clips upload six at a time. A 25-minute call was transcribed and written up in about a minute.
+- **Long calls finish:** every finished clip is saved, so a failure or a restart never redoes work. When a model is over its limit the next one is used, and it waits instead of failing when all are.
+- **Never loses a meeting:** audio is written to disk as you talk. If anything fails afterwards, `meet redo` picks it up. Failures are written to `tray.log` next to the program.
 
 <br>
 
 ## Settings
 
-Run `meet setup` to change them interactively, or edit `~/meeting-notes/meet.env`.
+Run `meet setup` to change them, or edit `~/meeting-notes/meet.env`.
 
 | Setting | What it does |
 | :-- | :-- |
-| `GROQ_API_KEY` | **Required.** Your Groq key. |
+| `GROQ_API_KEY` | Your Groq key. Needed for any job left on Groq. |
 | `MEET_NAME` | Your name, so the notes use it instead of "me". |
+| `MEET_WORDS` | Names and terms the notes should spell right, e.g. `Asha, Ravi, Acme`. |
 | `MEET_DIR` | Where meetings are saved. Default `~/meetings`. |
-| `MEET_LANG` | Keep the transcript word for word in one spoken language, e.g. `hi`. Default: everything is written in English. |
-| `MEET_WORDS` | Names and terms the notes should spell right, e.g. `Asha, Ravi, Acme`. Optional. |
+| `MEET_LANG` | Keep the transcript word for word in one spoken language, e.g. `hi`. Default on Groq: everything is written in English. |
 | `MEET_SILENCE` | How quiet counts as silence. Default `0.006`. |
-| `MEET_SLACK_WEBHOOK` | Post the notes to a Slack channel. Optional. |
+| `MEET_SLACK_WEBHOOK` | Post the notes to a Slack channel. |
 | `MEET_LOOPBACK` | macOS only: name of the loopback device. Default `BlackHole`. |
 
-### Use another API
+### Another API for either job
 
-Groq's free tier does both jobs by default. Any service that speaks the OpenAI API format (OpenAI, OpenRouter, a local server) can take over either job: add its three lines to `meet.env`. A job you leave out stays on Groq.
+Any service that speaks the OpenAI API format (OpenAI, OpenRouter, a local server) can take over either job with three lines. A job you leave out stays on Groq.
 
 | Job | Settings |
-|---|---|
+| :-- | :-- |
 | Audio to text | `MEET_SPEECH_URL`, `MEET_SPEECH_KEY`, `MEET_SPEECH_MODEL` |
-| Writing the notes | `MEET_NOTES_URL`, `MEET_NOTES_KEY`, `MEET_NOTES_MODEL` |
-
-Example: keep the free transcript, write the notes with OpenAI.
-
-```
-MEET_NOTES_URL=https://api.openai.com/v1
-MEET_NOTES_KEY=sk-...
-MEET_NOTES_MODEL=<a chat model from that service>
-```
-
-And the transcript too:
+| Writing the minutes | `MEET_NOTES_URL`, `MEET_NOTES_KEY`, `MEET_NOTES_MODEL` |
 
 ```
 MEET_SPEECH_URL=https://api.openai.com/v1
 MEET_SPEECH_KEY=sk-...
 MEET_SPEECH_MODEL=gpt-transcribe
+
+MEET_NOTES_URL=https://api.openai.com/v1
+MEET_NOTES_KEY=sk-...
+MEET_NOTES_MODEL=<a chat model from that service>
 ```
 
-For audio, two kinds of model work. A Whisper model (any model with `whisper` in its name) returns timed lines and writes every language in English. Any other speech model, such as OpenAI's `gpt-transcribe`, is sent one-minute clips and writes what was said in the language spoken, with a timestamp per minute. Several models separated by commas are tried in order when one is over its limit. Clips are uploaded six at a time.
+Two kinds of speech model work. A Whisper model (any model with `whisper` in its name) returns timed lines and writes every language in English. Any other speech model, such as OpenAI's `gpt-transcribe`, is sent one-minute clips and writes what was said in the language spoken. Several models separated by commas are tried in order when one is over its limit.
 
 <br>
 
 ## Troubleshooting
 
 <details>
-<summary><b><code>them: NOTHING HEARD</code></b></summary>
+<summary><b><code>them: NOTHING HEARD</code>, or "meet can't hear the call"</b></summary>
 <br>
 
 The call isn't playing through your computer's **default** output.
 - Play something during `meet check`.
 - Set the speaker in Meet or Zoom to **System default** / **Same as system**.
 - Connect headphones *before* you start, and don't switch mid-call.
-- **Mac:** Sound → Output must be the **Multi-Output Device**.
+- **Mac:** Sound → Output must be the **Multi-Output Device**. If the sound step was skipped during setup, run `meet setup sound`.
 
 </details>
 
@@ -194,9 +227,25 @@ The call isn't playing through your computer's **default** output.
 <summary><b><code>me: NOTHING HEARD</code></b></summary>
 <br>
 
-- **Mac:** System Settings → Privacy & Security → Microphone → turn on Terminal.
+- **Mac:** System Settings → Privacy & Security → Microphone → turn on **meet** (and Terminal, if you run `meet` from there).
 - **Windows:** Settings → Privacy & security → Microphone → "Let desktop apps access your microphone".
 - Check the default microphone in your sound settings.
+
+</details>
+
+<details>
+<summary><b>The notes never arrived</b></summary>
+<br>
+
+The recording is safe. Open `tray.log` in `~/meeting-notes` to see what failed, then run `meet redo` on the meeting's folder. A recording under 15 seconds is treated as a stray click and discarded.
+
+</details>
+
+<details>
+<summary><b>Names keep coming out wrong</b></summary>
+<br>
+
+List them in `MEET_WORDS` (or the "names" step of `meet setup`). If they are still wrong in the transcript itself, the free speech model is the cause: OpenAI's gets names right far more often.
 
 </details>
 
@@ -209,10 +258,10 @@ Your audio is quieter than the silence threshold. Lower `MEET_SILENCE` in `meet.
 </details>
 
 <details>
-<summary><b>Wrong language in the transcript</b></summary>
+<summary><b>The icon isn't there after a restart</b></summary>
 <br>
 
-By default every language is written in English. To keep the original words instead, add `MEET_LANG=hi` (or another language code) to `meet.env`. For names that keep coming out wrong, list them in `MEET_WORDS`.
+Open **meet** from Spotlight or your app launcher, or run `meet tray`. On Hyprland, login items don't run by themselves: `meet setup` offers to add the one line Hyprland needs.
 
 </details>
 
@@ -228,13 +277,15 @@ Open a new terminal window. On Linux, make sure `~/.local/bin` is on your PATH.
 
 ## Privacy & limits
 
-- **Audio stays on your laptop.** Only the speech clips go to Groq for transcription, and only the transcript goes to Groq for the notes. Groq says it doesn't train on API data or keep it by default.
-- **Free tier:** about 8 hours of speech a day, shared by everyone on the same key. Silence doesn't count.
-- **Long meetings** are summarised in parts to fit the free limits, so they take a few minutes. Past about 2.5 hours of talking, the last step may fail.
-- **Need more?** Groq's paid plan is about $0.11 per hour of audio. No code change.
+- **Audio stays on your laptop.** Only the speech clips go to the speech service you chose, and only the transcript goes to the notes service. Check that service's own data policy.
+- **Everyone else is one voice.** The call audio is a single track, so the transcript says "them" for all other speakers. The minutes work out names from what is said, and say so when they can't.
+- **It is a draft, not a record.** Machine transcripts mishear words. Read the minutes before you send them, and check anything that matters against the transcript.
+- **Groq's free tier** allowed about 30 minutes of speech per hour per model when measured in December 2026. Longer calls still finish; they wait for the limit to reset.
+- **Macs** need the BlackHole driver, and the sound output set to the Multi-Output Device before each meeting. The Mac app is not signed by Apple; it is created on your own machine by setup.
+- **Prices and model names change.** The figures above are from December 2026. `meet setup` checks your key against the service's current model list.
 
 <br>
 
 <div align="center">
-<sub>Run the install command again any time to update; your key is kept.</sub>
+<sub>Run the install command again any time to update; your settings are kept.</sub>
 </div>
