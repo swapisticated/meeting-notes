@@ -17,7 +17,7 @@ No bot in the call. No subscription. No server.
 
 <br>
 
-[Install](#install) &nbsp;·&nbsp; [Use](#use) &nbsp;·&nbsp; [Which AI](#which-ai-does-the-work) &nbsp;·&nbsp; [Settings](#settings) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Limits](#privacy--limits)
+[Install](#install) &nbsp;·&nbsp; [Use](#use) &nbsp;·&nbsp; [Which AI](#which-ai-does-the-work) &nbsp;·&nbsp; [Settings](#settings) &nbsp;·&nbsp; [Troubleshooting](#troubleshooting) &nbsp;·&nbsp; [Uninstall](#uninstall) &nbsp;·&nbsp; [Limits](#privacy--limits)
 
 </div>
 
@@ -134,6 +134,7 @@ meet check                 # 6-second test: are your mic and the call audio both
 meet redo <folder>         # redo the transcript and notes of a saved recording
 meet setup                 # change the AI, keys, name, Slack or folder
 meet tray                  # bring the icon back if you quit it
+meet uninstall             # remove the tool; your recorded meetings are kept
 ```
 
 > [!TIP]
@@ -272,6 +273,18 @@ Open **meet** from Spotlight or your app launcher, or run `meet tray`. On Hyprla
 Open a new terminal window. On Linux, make sure `~/.local/bin` is on your PATH.
 
 </details>
+
+<br>
+
+## Uninstall
+
+```sh
+meet uninstall
+```
+
+It lists what it will remove and asks before doing it: the program and its settings (including your saved keys), the `meet` command, the app, and the start-at-login entry. **Your meetings folder is never touched**: recordings, transcripts and notes stay where they are.
+
+Left in place because other things may use them: `uv`, and on a Mac the BlackHole driver (`brew uninstall --cask blackhole-2ch` removes it) and the Multi-Output Device in Audio MIDI Setup.
 
 <br>
 

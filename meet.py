@@ -11,6 +11,7 @@
 
     meet setup              choose the AI, keys, name, folder (meet setup sound: Mac sound step only)
     meet tray               the tray / menu-bar icon
+    meet uninstall          remove the tool (your recorded meetings are kept)
 
 ("meet" is installed by install.sh / install.ps1; without it: uv run meet.py ...)
 
@@ -641,6 +642,72 @@ def launch_tray():
         subprocess.Popen(tray_command(), start_new_session=True, **quiet)
 
 
+def uninstall(yes=False):
+    """Remove the tool from this computer. Recorded meetings are never touched.
+
+    Only files meet itself created are deleted, each by name: the program folder is not wiped,
+    so a meetings folder (or anything else) kept inside it survives.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    here = pathlib.Path(__file__).resolve().parent
+    if (here / ".git").exists():
+        sys.exit("This is a source checkout, not an installed copy. Nothing removed.")
+    home = pathlib.Path.home()
+    config = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    data = pathlib.Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+    tray = str(here / "tray.py")
+    command = home / ".local/bin" / ("meet.cmd" if os.name == "nt" else "meet")
+    files = [here / n for n in ("meet.py", "tray.py", "setup.py", "icon.png", "meet.env", "tray.log")]
+    files.append(pathlib.Path(tempfile.gettempdir()) / "meet-tray.lock")
+    if command.exists() and str(here) in command.read_text(errors="ignore"):
+        files.append(command)  # only the launcher that points at this copy
+    if sys.platform == "darwin":
+        files.append(home / "Library/LaunchAgents/com.meet.tray.plist")
+    elif os.name == "nt":
+        files.append(pathlib.Path(os.environ.get("APPDATA", home)) / "Microsoft/Windows/Start Menu/Programs/Startup/meet-tray.vbs")
+    else:
+        files += [config / "autostart/meet-tray.desktop", data / "applications/meet.desktop"]
+    folders = [here / "__pycache__"]
+    plist = MAC_APP / "Contents/Info.plist"
+    if sys.platform == "darwin" and plist.exists() and "com.meet.tray" in plist.read_text(errors="ignore"):
+        folders.append(MAC_APP)
+    # Hyprland starts the icon from a line in its own config; find the files that have it.
+    hypr = [f for f in (config / "hypr").rglob("*.conf") if tray in f.read_text(errors="ignore")] if (config / "hypr").is_dir() else []
+    files, folders = [f for f in files if f.exists()], [f for f in folders if f.exists()]
+
+    print(f"\n   This removes {BOLD}meet{RESET} from this computer:")
+    for f in files + folders:
+        print(f"   {DIM}-{RESET} {f}")
+    for f in hypr:
+        print(f"   {DIM}-{RESET} the meet line in {f}")
+    print(f"\n   {GREEN}Kept:{RESET} your meetings in {ROOT}\n")
+    if not yes and input("   Remove meet? [y/N] ").strip().lower() not in ("y", "yes"):
+        sys.exit("   Nothing removed.")
+
+    if os.name != "nt":  # stop the icon; on Windows quit it from its menu
+        subprocess.run(["pkill", "-f", tray], capture_output=True)
+    for f in hypr:
+        lines = f.read_text(errors="ignore").splitlines(keepends=True)
+        kept = [ln for i, ln in enumerate(lines) if tray not in ln
+                and not (ln.startswith("# meet:") and i + 1 < len(lines) and tray in lines[i + 1])]
+        f.write_text("".join(kept), encoding="utf-8")
+    for f in folders:
+        shutil.rmtree(f, ignore_errors=True)
+    for f in files:
+        f.unlink(missing_ok=True)
+    left = sorted(x.name for x in here.iterdir()) if here.exists() else []
+    if not left:
+        here.rmdir()
+    print(f" {GREEN}✓{RESET} meet is removed. Your meetings are still in {ROOT}")
+    if left:
+        print(f"   {DIM}{here} was left in place: it still holds {', '.join(left)}{RESET}")
+    if sys.platform == "darwin":
+        print(f"   {DIM}BlackHole was left installed (other apps may use it). To remove it: brew uninstall --cask blackhole-2ch{RESET}")
+
+
 def title_for(notes):
     """A short meeting title written from the notes, e.g. "Onboarding launch sync"."""
     title = ask("Write a title of 2 to 6 words for this meeting, in English. Reply with the title only.",
@@ -748,6 +815,8 @@ if __name__ == "__main__":
         import subprocess
 
         sys.exit(subprocess.call(["uv", "run", "--quiet", str(pathlib.Path(__file__).with_name("setup.py")), *args[1:]]))
+    elif args in (["uninstall"], ["uninstall", "--yes"]):
+        uninstall(yes="--yes" in args)
     elif args == ["test"]:
         test()
     elif args == ["check"]:
