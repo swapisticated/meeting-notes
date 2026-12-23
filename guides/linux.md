@@ -1,6 +1,6 @@
 # Meeting notes on Linux: getting started
 
-Takes about 2 minutes, once. You need the Groq key from Swapnil and a pair of headphones. Works on any distro with PipeWire or PulseAudio (almost all of them).
+Takes about 2 minutes, once. You need an API key (a free Groq key, or an OpenAI key for better notes; ask whoever set this up for your team) and a pair of headphones. Works on any distro with PipeWire or PulseAudio (almost all of them).
 
 ## 1. Install
 
@@ -10,7 +10,7 @@ Open a terminal, paste this and press Enter:
 curl -fsSL https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.sh | sh
 ```
 
-When asked, paste the **Groq key** and type **your name**.
+When asked, pick **which AI does the work**, paste its **key**, and type **your name**. Setup then tries the AI once to make sure the key works.
 
 ## 2. Check it works
 
@@ -51,7 +51,7 @@ Setup puts a meet icon in your bar's **tray** and starts it every time you log i
 
 **Click it** when the meeting starts, **click again** when it ends. Right-click for the menu. White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named from what was said.
 
-If you quit the icon, bring it back with `meet tray`. You can close the terminal afterwards.
+If you quit the icon, open **meet** from your app launcher. (`meet tray` in a terminal does the same.)
 
 It needs a bar that shows tray icons (Waybar, Quickshell, KDE and XFCE do; on GNOME install the "AppIndicator" extension). On Hyprland, add the `exec-once` line setup prints to `hyprland.conf` so it starts at login.
 

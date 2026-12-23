@@ -68,7 +68,9 @@ the referral banner goes in this release is still undecided.
 
 ## Install
 
-One command. It installs everything, then walks you through a short setup: Groq key ([free here](https://console.groq.com/keys)), your name, Slack (optional), where to save, and an audio check.
+One command. It installs everything, then walks you through a short setup: which AI does the work (free with a [Groq key](https://console.groq.com/keys), or better transcripts and minutes with an OpenAI key), your name, names the notes should spell right, Slack (optional), where to save, and an audio check. Setup tries the AI for real before it finishes, so a wrong key or model shows up there and not after a meeting.
+
+Afterwards meet is an app: it sits in the menu bar or tray, starts when you log in, and you can open it from Spotlight (Mac) or your app launcher (Linux) like any other.
 
 **macOS / Linux**
 
@@ -124,7 +126,8 @@ call audio ─┘                      (speech → text)                  (write
 
 - **Records two tracks:** your microphone ("me") and whatever your computer is playing ("them"). That's how it tells you apart from everyone else without guessing.
 - **Cuts the silence** before uploading. Faster, uses less of the free quota, and stops Whisper inventing words in quiet parts.
-- **Handles Hinglish.** Whisper `large-v3` picks the language per chunk, and the notes always come out in English.
+- **Handles Hinglish.** Whatever language is spoken, the transcript is written in English, so mixed Hindi-English calls stay readable.
+- **Long calls finish.** Every transcribed clip is saved as it goes, two Whisper models share the free hourly limit, and it waits instead of failing when both run out.
 - **Never loses a meeting.** Audio is written to disk every half second. If anything fails after recording, `meet redo` picks it up.
 
 <br>
@@ -138,10 +141,38 @@ Run `meet setup` to change them interactively, or edit `~/meeting-notes/meet.env
 | `GROQ_API_KEY` | **Required.** Your Groq key. |
 | `MEET_NAME` | Your name, so the notes use it instead of "me". |
 | `MEET_DIR` | Where meetings are saved. Default `~/meetings`. |
-| `MEET_LANG` | Force a language, e.g. `hi` or `en`. Default: auto-detect. |
+| `MEET_LANG` | Keep the transcript word for word in one spoken language, e.g. `hi`. Default: everything is written in English. |
+| `MEET_WORDS` | Names and terms the notes should spell right, e.g. `Asha, Ravi, Acme`. Optional. |
 | `MEET_SILENCE` | How quiet counts as silence. Default `0.006`. |
 | `MEET_SLACK_WEBHOOK` | Post the notes to a Slack channel. Optional. |
 | `MEET_LOOPBACK` | macOS only: name of the loopback device. Default `BlackHole`. |
+
+### Use another API
+
+Groq's free tier does both jobs by default. Any service that speaks the OpenAI API format (OpenAI, OpenRouter, a local server) can take over either job: add its three lines to `meet.env`. A job you leave out stays on Groq.
+
+| Job | Settings |
+|---|---|
+| Audio to text | `MEET_SPEECH_URL`, `MEET_SPEECH_KEY`, `MEET_SPEECH_MODEL` |
+| Writing the notes | `MEET_NOTES_URL`, `MEET_NOTES_KEY`, `MEET_NOTES_MODEL` |
+
+Example: keep the free transcript, write the notes with OpenAI.
+
+```
+MEET_NOTES_URL=https://api.openai.com/v1
+MEET_NOTES_KEY=sk-...
+MEET_NOTES_MODEL=<a chat model from that service>
+```
+
+And the transcript too:
+
+```
+MEET_SPEECH_URL=https://api.openai.com/v1
+MEET_SPEECH_KEY=sk-...
+MEET_SPEECH_MODEL=gpt-transcribe
+```
+
+For audio, two kinds of model work. A Whisper model (any model with `whisper` in its name) returns timed lines and writes every language in English. Any other speech model, such as OpenAI's `gpt-transcribe`, is sent one-minute clips and writes what was said in the language spoken, with a timestamp per minute. Several models separated by commas are tried in order when one is over its limit. Clips are uploaded six at a time.
 
 <br>
 
@@ -181,7 +212,7 @@ Your audio is quieter than the silence threshold. Lower `MEET_SILENCE` in `meet.
 <summary><b>Wrong language in the transcript</b></summary>
 <br>
 
-Add `MEET_LANG=hi` or `MEET_LANG=en` to `meet.env`.
+By default every language is written in English. To keep the original words instead, add `MEET_LANG=hi` (or another language code) to `meet.env`. For names that keep coming out wrong, list them in `MEET_WORDS`.
 
 </details>
 

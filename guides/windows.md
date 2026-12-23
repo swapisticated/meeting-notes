@@ -1,6 +1,6 @@
 # Meeting notes on Windows: getting started
 
-Takes about 5 minutes, once. You need the Groq key from Swapnil and a pair of headphones.
+Takes about 5 minutes, once. You need an API key (a free Groq key, or an OpenAI key for better notes; ask whoever set this up for your team) and a pair of headphones.
 
 ## 1. Install
 
@@ -11,7 +11,7 @@ Takes about 5 minutes, once. You need the Groq key from Swapnil and a pair of he
    powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.ps1 | iex"
    ```
 
-3. When asked, paste the **Groq key** and type **your name**.
+3. When asked, pick **which AI does the work**, paste its **key**, and type **your name**. Setup then tries the AI once to make sure the key works.
 
 ## 2. Allow the microphone (once)
 

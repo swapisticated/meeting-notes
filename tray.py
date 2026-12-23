@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["soundcard", "numpy", "groq", "PySide6-Essentials"]
+# dependencies = ["soundcard", "numpy", "openai", "PySide6-Essentials"]
 # ///
 """Tray / menu-bar icon for meet: click to start, click to stop, get a notification when notes are ready.
 
@@ -12,6 +12,7 @@ White wave = ready, red = recording, amber = writing notes. Meetings are named f
 import datetime
 import os
 import shutil
+import traceback
 import signal
 import subprocess
 import sys
@@ -143,8 +144,11 @@ class Tray(QObject):
             if sys.platform.startswith("linux") and shutil.which("notify-send"):
                 subprocess.Popen(["notify-send", "-a", "meet", title, text])
             elif sys.platform == "darwin":
-                script = f"display notification {text!r} with title {title!r}".replace("'", '"')
-                subprocess.Popen(["osascript", "-e", script])
+                # Passed as arguments: built into the script text, any quote or apostrophe in the
+                # summary ("it's") broke the script and the notification never showed.
+                subprocess.Popen(["osascript", "-e", "on run argv", "-e",
+                                  "display notification (item 2 of argv) with title (item 1 of argv)",
+                                  "-e", "end run", title, text])
             else:
                 self.tray.showMessage(title, text)
         except Exception:
@@ -169,19 +173,20 @@ class Tray(QObject):
         folder.mkdir(parents=True, exist_ok=True)
         try:
             meet.capture(folder, halt=self.halt)
+            if time.monotonic() - self.started < 15:  # a stray click, not a meeting
+                shutil.rmtree(folder)
+                print("Under 15 seconds: recording discarded.")
+                self.message.emit("meet · nothing saved", "That was under 15 seconds, so it was discarded.")
+                return
             self.set("busy")
-            notes = meet.process(folder)
-            try:
-                title = meet.title_for(notes)
-                named = folder.with_name(f"{folder.name.rsplit('_', 1)[0]}_{meet.slug(title)}")
-                if not named.exists():
-                    folder.rename(named)
-            except Exception:
-                title = "Meeting"  # notes are saved; only the nicer name failed
+            _, title, notes = meet.process(folder)
             self.message.emit(f"Notes ready · {title}", meet.summary_of(notes)[:200] or "Open them from the icon.")
+        # Every failure goes to tray.log as well: a notification is gone once it fades.
         except SystemExit as e:  # meet.process exits with a message when something fails
+            print(f"\n FAILED: {e.code}")
             self.message.emit("meet · notes failed", f"{e.code}"[:200])
         except Exception as e:
+            traceback.print_exc()
             self.message.emit("meet · something went wrong", f"{e}"[:200])
         finally:
             self.set("idle")

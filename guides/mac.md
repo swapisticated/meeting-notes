@@ -1,6 +1,6 @@
 # Meeting notes on a Mac: getting started
 
-Takes about 10 minutes, once. You need the Groq key from Swapnil and a pair of headphones.
+Takes about 10 minutes, once. You need an API key (a free Groq key, or an OpenAI key for better notes; ask whoever set this up for your team) and a pair of headphones.
 
 ## 1. Install
 
@@ -11,7 +11,7 @@ Takes about 10 minutes, once. You need the Groq key from Swapnil and a pair of h
    curl -fsSL https://raw.githubusercontent.com/swapisticated/meeting-notes/main/install.sh | sh
    ```
 
-3. When asked, paste the **Groq key** and type **your name**.
+3. When asked, pick **which AI does the work**, paste its **key**, and type **your name**. Setup then tries the AI once to make sure the key works.
 4. It installs **BlackHole**, a free tool that lets the Mac record call audio. If it asks for your Mac password, type it (nothing shows while you type) and press Enter.
    If it says to download BlackHole instead, open https://existential.audio/blackhole/, install **BlackHole 2ch**, then continue.
 5. **Restart the Mac.**
@@ -66,18 +66,20 @@ Each meeting has its own folder with `notes.md` (summary, decisions, action item
 
 ## The meet icon
 
-Setup puts a meet icon in the **menu bar** at the top of the screen and starts it every time you log in. No terminal needed.
+Setup makes **meet** an app in the Applications folder of your home folder, puts its icon in the **menu bar** at the top of the screen, and starts it every time you log in. No terminal needed.
+
+The first time, macOS asks whether **meet** can use the microphone. Click **Allow**.
 
 **Click it → Start notes** when the meeting starts, **Stop notes** when it ends. White wave = ready, red = recording, amber = writing notes. A notification tells you when the notes are ready, and the meeting gets named from what was said.
 
-If you quit the icon, bring it back with `meet tray`. You can close the terminal afterwards.
+If you quit the icon, open **meet** again: press **Cmd + Space**, type **meet**, press Enter. (`meet tray` in Terminal does the same.)
 
 ## If something's wrong
 
 | Problem | Fix |
 | --- | --- |
 | `them: NOTHING HEARD` | Output isn't the Multi-Output Device, or nothing was playing. In Meet or Zoom, set the speaker to System default. |
-| `me: NOTHING HEARD` | System Settings → Privacy & Security → Microphone → turn on **Terminal**. |
+| `me: NOTHING HEARD` | System Settings → Privacy & Security → Microphone → turn on **meet** (and **Terminal**, if you run `meet` from there). |
 | `meet: command not found` | Close Terminal and open a new window. |
 | No sound in headphones | In Audio MIDI Setup, make sure your headphones are ticked in the Multi-Output Device. |
 | Notes failed after the meeting | The recording is saved. Run the `meet redo …` command it printed. |

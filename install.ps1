@@ -35,5 +35,5 @@ uv run --quiet (Join-Path $Dir "meet.py") test | Out-Null
 
 Write-Host ""
 Write-Host "Windows, once: Settings > Privacy & security > Microphone > turn on 'Let desktop apps access your microphone'." -ForegroundColor DarkGray
-# Hand over to the interactive setup (Groq key, name, Slack, folder, audio check).
+# Hand over to the interactive setup (which AI and its key, name, Slack, folder, audio check).
 uv run --quiet (Join-Path $Dir "setup.py")

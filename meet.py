@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["soundcard", "numpy", "groq"]
+# dependencies = ["soundcard", "numpy", "openai"]
 # ///
 """Meeting note taker: record a call, transcribe it, write minutes, post to Slack.
 
@@ -16,9 +16,15 @@ Settings go in meet.env next to this file (see README.md):
     MEET_NAME             your name, so the notes can name "me"
     MEET_SLACK_WEBHOOK    optional, Slack incoming webhook to post notes to
     MEET_DIR              where meetings are saved (default ~/meetings)
-    MEET_LANG             force a language, e.g. "hi" or "en" (default auto-detect)
+    MEET_LANG             keep the transcript in a spoken language, e.g. "hi" (default: written in English)
+    MEET_WORDS            names and terms the notes should spell right, e.g. "Asha, Ravi, Acme"
     MEET_SILENCE          loudness below which audio counts as silence (default 0.006)
     MEET_LOOPBACK         macOS only: loopback device name (default BlackHole)
+
+Any other API that speaks the OpenAI format (OpenAI, OpenRouter, a local server...) can do either job:
+    MEET_SPEECH_URL / MEET_SPEECH_KEY / MEET_SPEECH_MODEL    audio to text
+    MEET_NOTES_URL  / MEET_NOTES_KEY  / MEET_NOTES_MODEL     the minutes
+Leave a job's three settings out and it runs on Groq's free tier with GROQ_API_KEY.
 """
 import bisect
 import collections
@@ -46,34 +52,43 @@ if CONFIG.exists():
 
 RATE = 16000
 FRAME = RATE // 10  # 100 ms
-CHUNK = 8 * 60 * RATE  # 8 min of 16 kHz WAV is ~15 MB, under Groq's 25 MB free-tier file limit
+CHUNK = 4 * 60 * RATE  # 4 min per upload: tested on a real call, 8-min clips lost a third of the words
 PIECE = 12000  # transcript characters per summary request, sized for the 8K tokens/min free tier
 ROOT = pathlib.Path(os.environ.get("MEET_DIR") or pathlib.Path.home() / "meetings")  # empty counts as unset
-WHISPER = "whisper-large-v3"
-LLM = "openai/gpt-oss-120b"
+GROQ = "https://api.groq.com/openai/v1"
+# Groq's defaults. The two Whisper models each have their own free hourly audio limit.
+MODELS = {"SPEECH": "whisper-large-v3,whisper-large-v3-turbo", "NOTES": "openai/gpt-oss-120b"}
 
-PROMPT = """You write minutes of a meeting.
+PROMPT = """You write the minutes of a meeting for people who were not on the call and will act on them.
 
-The input is either the meeting transcript or notes already taken from consecutive parts of it. In the transcript, "me" is the person who recorded the call and "them" is everyone else on the call mixed together. It is machine-transcribed, so expect wrong words and mixed Hindi and English. Use names instead of the labels wherever the conversation makes clear who is speaking.
+The input is either the meeting transcript or notes already taken from consecutive parts of it. In the transcript, "me" is the person who recorded the call and "them" is everyone else on the call mixed together, so one "them" line can hold two speakers. It is machine-transcribed: expect wrong words, misheard names and Hindi rendered in English. Work out who is speaking from what is said (who introduces which company, who is addressed by name, who asks and who answers), and correct a misheard name when the conversation makes the right one clear.
 
-Write in English, in markdown, with these sections:
+Write in plain English, in markdown, in exactly this shape:
+
+# <the two sides or the subject>: <what the meeting was about>
+
+**When:** <date>, <length>
+**Who:** <the people who spoke, grouped by company or side when that is clear; say so if the recorder did not speak>
 
 ## Summary
-Three to five sentences on what the meeting was about and where it landed.
+One paragraph of five to eight sentences: why the meeting happened, what each side said that matters, and where it landed. Say plainly what was not agreed or not signed.
 
 ## Minutes
-The discussion in order, grouped by topic, with who said or argued what.
+One "### <topic> (<who led it>)" heading per topic, in the order discussed. Under each, short bullets of what was said: the facts, numbers, names, places and conditions as stated, and each side's position. Enough that a reader does not need the transcript.
 
 ## Decisions
-What was agreed.
+Only what was actually agreed. When something was wanted but its scope, price or date was left open, say that in the same bullet.
 
 ## Action items
-One line each: owner, task, deadline. Write "owner not stated" or "no deadline stated" instead of guessing.
+One bullet each: "<owner>: <task>. <deadline>." Write "No deadline stated" or "owner not stated" instead of guessing. Put an offer nobody took up last, marked as an offer.
 
 ## Open questions
-What was raised and left unresolved.
+Only what the discussion itself raised and left unresolved.
 
-Include only what was said in the meeting. Write "None" under a section that has nothing. Do not use tables."""
+## Not clear in the audio
+Names, numbers or claims you could not make out or could not attribute. Write "Nothing" if there are none.
+
+Rules: include only what was said in the meeting. When you cannot tell who said something, write "someone" or name the side, never a guessed person. An example, a hypothetical or a joke is not a decision or an action item; list an action item only when someone took it on or was asked to do it. Do not give tasks to someone who did not speak. Write "None" under a section that has nothing. No tables, no quotation of whole lines, no bold except the labels shown."""
 
 PART_PROMPT = """You take notes on one part of a longer meeting transcript. "me" is the person who recorded the call and "them" is everyone else. Use names wherever the conversation makes clear who is speaking.
 
@@ -330,39 +345,129 @@ def meeting_time(t, offsets):
     return offsets[i][1] + (t - offsets[i][0])
 
 
-def groq():
-    from groq import Groq
+def service(job):
+    """The API that does one job, "SPEECH" (audio to text) or "NOTES" (the minutes): (client, models).
 
-    if not os.environ.get("GROQ_API_KEY"):
-        raise RuntimeError(f"GROQ_API_KEY missing: add it to {CONFIG}")
-    # Retries wait out the free tier's per-minute limits using Groq's retry-after header.
-    return Groq(max_retries=8)
+    Groq, OpenAI, OpenRouter and most local servers speak the same OpenAI format, so one client
+    covers them all and switching is three lines in meet.env.
+    """
+    from openai import OpenAI
+
+    url = os.environ.get(f"MEET_{job}_URL") or GROQ
+    key = os.environ.get(f"MEET_{job}_KEY") or (os.environ.get("GROQ_API_KEY") if url == GROQ else None)
+    model = os.environ.get(f"MEET_{job}_MODEL") or (MODELS[job] if url == GROQ else None)
+    for value, name in ((key, "GROQ_API_KEY" if url == GROQ else f"MEET_{job}_KEY"), (model, f"MEET_{job}_MODEL")):
+        if not value:
+            raise RuntimeError(f"{name} missing: add it to {CONFIG}")
+    # Retries wait out per-minute limits using the retry-after header.
+    return OpenAI(base_url=url, api_key=key, max_retries=8), [m.strip() for m in model.split(",") if m.strip()]
 
 
-def transcribe(tracks):
-    client, lines = groq(), []
+def hear(client, models, wav):
+    """Whisper's result for one clip, on whichever model has free quota left.
+
+    Speech in any language is written in English (Whisper's translate task): tested on
+    Hindi-English calls, per-clip language detection gave unreadable text. MEET_LANG
+    keeps one language word for word instead.
+    """
+    from openai import RateLimitError
+
+    audio = client.with_options(max_retries=1).audio  # limits are handled here, not by blind retries
+    kw = {"file": ("clip.wav", wav), "response_format": "verbose_json", "temperature": 0}
+    lang = os.environ.get("MEET_LANG")
+    if not timed(models):
+        # Plain-text speech models: no timed segments, no translate task. They write mixed
+        # Hindi-English as spoken, which the notes model reads fine.
+        kw["response_format"] = "json"
+        routes = [(audio.transcriptions.create, {"model": m, **({"language": lang} if lang else {})}) for m in models]
+    elif lang:
+        routes = [(audio.transcriptions.create, {"model": m, "language": lang}) for m in models]
+    else:
+        # ponytail: the first model listed must be one that can translate (on Groq only the large
+        # one can), so a clip that lands on a later model while the first is over its limit
+        # stays in its spoken language.
+        routes = [(audio.translations.create, {"model": models[0]})]
+        routes += [(audio.transcriptions.create, {"model": m}) for m in models[1:]]
+    while True:
+        waits = []
+        for call, extra in routes:
+            try:
+                return call(**kw, **extra)
+            except RateLimitError as e:
+                waits.append(float(e.response.headers.get("retry-after") or 60))
+        # Groq's free tier caps each model's audio per hour; a long call passes both. Wait, don't fail.
+        print(f"\n   {DIM}The speech API's limit is used up, waiting {int(min(waits)) // 60 + 1} min{RESET}", flush=True)
+        time.sleep(min(waits) + 1)
+
+
+def timed(models):
+    """Whether the speech model is a Whisper: those return timed segments and can translate.
+
+    ponytail: told by the model's name; newer speech models (OpenAI's gpt-transcribe family)
+    return plain text only. Make it a setting if a model breaks the pattern.
+    """
+    return "whisper" in models[0].lower()
+
+
+def spoken(segments):
+    """The (start, text) of segments that are speech, without Whisper's invented lines."""
+    out = []
+    for seg in segments or []:
+        seg = seg if isinstance(seg, dict) else seg.model_dump()
+        text = seg["text"].strip()
+        # Whisper's own rule for invented text: "probably not speech" AND low confidence. The first
+        # score alone threw away two thirds of a real call (tested). Also text repeating in a loop.
+        silent = seg.get("no_speech_prob", 0) > 0.6 and seg.get("avg_logprob", 0) < -1.0
+        if silent or seg.get("compression_ratio", 0) > 2.4:
+            continue
+        if not text or (out and out[-1][1] == text):
+            continue  # noise comes back as one line repeated ("0.00" twenty times)
+        out.append((seg["start"], text))
+    return out
+
+
+def transcribe(tracks, folder):
+    from concurrent.futures import ThreadPoolExecutor
+
+    client, models = service("SPEECH")
     threshold = float(os.environ.get("MEET_SILENCE", "0.006"))
+    # Each finished clip is saved, so a failure or a restart never pays for the same audio twice.
+    part = folder / "transcript.part.json"
+    done = json.loads(part.read_text(encoding="utf-8")) if part.exists() else {}
+    # A model without timed segments gets one-minute clips: the clip's start is then the timestamp.
+    limit = CHUNK if timed(models) else 60 * RATE
+    jobs, talk = [], 0
     for who, audio in tracks.items():
         spans = speech_spans(audio, threshold)
-        talk = sum(e - s for s, e in spans) // RATE
-        step(f"Transcribing {BOLD}{who}{RESET} {DIM}· {talk // 60}m{talk % 60:02d}s of speech{RESET}")
-        for clip, offsets in clips(audio, spans):
-            buf = io.BytesIO()
-            # Quiet laptop mics transcribe badly (tested: words lost at -34 dB); raise to full scale.
-            write_wav(buf, clip * (0.9 / max(float(np.abs(clip).max()), 1e-4)))
-            extra = {"language": os.environ["MEET_LANG"]} if os.environ.get("MEET_LANG") else {}
-            result = client.audio.transcriptions.create(
-                file=("clip.wav", buf.getvalue()),
-                model=WHISPER,
-                response_format="verbose_json",
-                temperature=0,
-                **extra,
-            )
-            for seg in getattr(result, "segments", None) or []:
-                if seg.get("no_speech_prob", 0) > 0.6:
-                    continue  # Whisper's own "probably not speech" score: invented lines from noise
-                lines.append((meeting_time(seg["start"], offsets), who, seg["text"].strip()))
-    return lines
+        if not spans:
+            continue
+        talk += sum(e - s for s, e in spans) // RATE
+        # Quiet laptop mics transcribe badly (tested: words lost at -34 dB), so raise the track.
+        # One gain for the whole track: raising each clip to full scale turned quiet noise into "speech".
+        loud = float(np.percentile(np.abs(np.concatenate([audio[s:e] for s, e in spans])), 99.9))
+        gain = 0.9 / max(loud, 1e-4)
+        for i, (clip, offsets) in enumerate(clips(audio, spans, limit)):
+            jobs.append((f"{who}:{limit}:{i}", who, clip * gain, offsets))
+    step(f"Transcribing {DIM}· {talk // 60}m{talk % 60:02d}s of speech{RESET}")
+    saving = threading.Lock()
+
+    def run(job):
+        key, _, clip, offsets = job
+        buf = io.BytesIO()
+        write_wav(buf, clip)
+        result = hear(client, models, buf.getvalue())
+        if timed(models):
+            heard = spoken(getattr(result, "segments", None))
+        else:
+            heard = [(0, result.text.strip())] if result.text.strip() else []
+        with saving:
+            done[key] = [(meeting_time(t, offsets), text) for t, text in heard]
+            part.write_text(json.dumps(done), encoding="utf-8")
+
+    # Clips go up six at a time: one by one, a 25-minute call took 13 minutes on a slow speech API (measured).
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(run, [j for j in jobs if j[0] not in done]))  # list() raises the first failure
+    return [(t, who, text) for key, who, _, _ in jobs for t, text in done[key]]
 
 
 def fmt(lines):
@@ -381,36 +486,53 @@ def split(transcript, size=PIECE):
     return pieces + [cur] if cur else pieces
 
 
-def ask(client, system, user):
+def ask(system, user):
+    client, models = service("NOTES")
+    # Options only Groq's default model takes. "low" effort invented empty action items in testing.
+    extra = {"reasoning_effort": "medium", "extra_body": {"include_reasoning": False}} if "gpt-oss" in models[0] else {}
     choice = client.chat.completions.create(
-        model=LLM,
+        model=models[0],
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-        reasoning_effort="medium",  # "low" invented empty action items in testing
-        include_reasoning=False,
-        max_completion_tokens=4000,  # with a 12K-char piece, stays under the free 8K tokens/min
+        max_completion_tokens=4000 if "gpt-oss" in models[0] else 12000,  # 4000 keeps a 12K-char piece under Groq's free 8K tokens/min
+        **extra,
     ).choices[0]
     if choice.finish_reason != "stop" or not choice.message.content:
         raise RuntimeError(f"notes incomplete (finish_reason={choice.finish_reason})")
     return choice.message.content
 
 
-def summarize(transcript, title):
-    client = groq()
+def summarize(transcript, title, day=""):
     who = f' The recorder ("me") is {os.environ["MEET_NAME"]}.' if os.environ.get("MEET_NAME") else ""
-    head = f"Meeting: {title}.{who}\n\n"
-    pieces = split(transcript)
+    words = os.environ.get("MEET_WORDS")
+    if words:
+        # Spelling help only: a looser wording made the notes mention listed names nobody had said (tested).
+        who += (f" Spelling list: {words}. Use it only to correct a word in the transcript that sounds like one"
+                " of these. Never add a name or term from this list that the transcript does not contain.")
+    # Without the date, "the 24th" in the call became a guessed month in the notes; with a loose
+    # wording the notes made up a deadline for every action item (both seen in testing).
+    held = (f" It was held on {day}: give that date in full on the When line. Beyond that, use it only"
+            " to give the month and year of a date someone said."
+            " Never work out a deadline from it: an action item has a deadline only if someone said one,"
+            ' otherwise write "no deadline stated".') if re.fullmatch(r"\d{4}-\d\d-\d\d", day) else ""
+    last = re.findall(r"^\[(\d+):\d\d\]", transcript, flags=re.M)
+    length = f" It ran about {int(last[-1]) + 1} minutes." if last else ""
+    head = f"Meeting: {title}.{held}{length}{who}\n\n"
+    # Groq's free tier allows 8K tokens a minute, so long calls are noted in parts there. Any other
+    # service gets the whole transcript in one request: notes from notes lose who said what (tested).
+    free_tier = (os.environ.get("MEET_NOTES_URL") or GROQ) == GROQ
+    pieces = split(transcript) if free_tier else [transcript]
     if len(pieces) == 1:
         step("Writing notes")
-        return ask(client, PROMPT, f"{head}<transcript>\n{transcript}\n</transcript>")
+        return ask(PROMPT, f"{head}<transcript>\n{transcript}\n</transcript>")
     # ponytail: one level of part-notes; past ~2.5h of talk the combined notes may
     # exceed the free tier's 8K tokens/min and the final call fails. Add a second
     # level of merging if meetings get that long.
     parts = []
     for i, piece in enumerate(pieces, 1):
         step(f"Writing notes {DIM}· part {i} of {len(pieces)}{RESET}")
-        parts.append(f"<part {i}>\n{ask(client, PART_PROMPT, head + piece)}\n</part {i}>")
+        parts.append(f"<part {i}>\n{ask(PART_PROMPT, head + piece)}\n</part {i}>")
     step("Writing notes · putting it together")
-    return ask(client, PROMPT, head + "\n\n".join(parts))
+    return ask(PROMPT, head + "\n\n".join(parts))
 
 
 def slack_text(title, notes):
@@ -454,25 +576,37 @@ def process(folder):
         transcript = out.read_text(encoding="utf-8")  # delete transcript.md to transcribe again
     else:
         try:
-            transcript = fmt(transcribe(tracks))
+            transcript = fmt(transcribe(tracks, folder))
         except (Exception, KeyboardInterrupt) as e:
             step(ok=False)
             sys.exit(f"Transcription failed: {e}{redo}")
         step()
         out.write_text(transcript, encoding="utf-8")
-    if not transcript:
-        sys.exit(f"No speech found. Audio is in {folder}")
+        (folder / "transcript.part.json").unlink(missing_ok=True)
+    if len(transcript.split()) < 40:  # a few stray words make invented minutes
+        sys.exit(f"Too little speech for notes. Audio and transcript are in {folder}")
     title = folder.name.split("_", 2)[-1].replace("-", " ")
     try:
-        notes = summarize(transcript, title)
+        notes = summarize(transcript, title, folder.name[:10])
     except (Exception, KeyboardInterrupt) as e:
         step(ok=False)
         sys.exit(f"Transcript saved, notes failed: {e}{redo}")
     step()
     (folder / "notes.md").write_text(notes, encoding="utf-8")
+    if title == "meeting":  # started without a name (the tray, or plain `meet`): name it from the notes
+        try:
+            title = title_for(notes)
+            named = folder.with_name(f"{folder.name.rsplit('_', 1)[0]}_{slug(title)}")
+            if not named.exists():
+                folder = folder.rename(named)
+        except Exception:
+            pass  # notes are saved; only the nicer name failed
     finish(folder, notes)
     post_slack(title, notes)
-    return notes
+    return folder, title, notes
+
+
+MAC_APP = pathlib.Path.home() / "Applications/meet.app"  # made by setup on a Mac
 
 
 def tray_command():
@@ -490,13 +624,16 @@ def launch_tray():
     if os.name == "nt":
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
         subprocess.Popen(tray_command(), creationflags=flags, **quiet)
+    elif sys.platform == "darwin" and MAC_APP.exists():
+        # Opened as the app: no Dock icon, and macOS asks for the microphone in meet's own name.
+        subprocess.Popen(["/usr/bin/open", "-a", str(MAC_APP)], **quiet)
     else:
         subprocess.Popen(tray_command(), start_new_session=True, **quiet)
 
 
 def title_for(notes):
     """A short meeting title written from the notes, e.g. "Onboarding launch sync"."""
-    title = ask(groq(), "Write a title of 2 to 6 words for this meeting, in English. Reply with the title only.",
+    title = ask("Write a title of 2 to 6 words for this meeting, in English. Reply with the title only.",
                 summary_of(notes) or notes[:3000])
     return title.strip().strip('"').strip()
 
@@ -550,9 +687,9 @@ def test():
     assert len(clip) < 12 * RATE  # 64s of silence cut down to padding
     assert abs(meeting_time(offsets[1][0] + 1.0, offsets) - (spans[1][0] / RATE + 1.0)) < 1e-6
 
-    long = [[0, 20 * 60 * RATE]]  # one 20-minute span splits into 3 uploads under the limit
+    long = [[0, 20 * 60 * RATE]]  # one 20-minute span splits into uploads under the limit
     sizes = [len(c) for c, _ in clips(np.zeros(20 * 60 * RATE, np.float32), long)]
-    assert len(sizes) == 3 and max(sizes) <= CHUNK, sizes
+    assert len(sizes) == 6 and max(sizes) <= CHUNK, sizes
 
     assert bar(0) == " " and bar(1.0) == "█" and bar(0.01) in BARS[1:-1]  # silence, full, -40 dB
     assert summary_of("## Summary\nShip it.\n\n## Decisions\nNone") == "Ship it."
@@ -564,6 +701,29 @@ def test():
         dev("Buds", "bluez_input.60", False), dev("Monitor of Speaker", "spk.monitor", True),
         dev("Monitor of Buds", "bluez_output.60.1.monitor", True)])})
     assert loopback_of(fake, dev("Buds", "bluez_output.60.1", False)).name == "Monitor of Buds"
+    env = {k: os.environ.pop(k, None) for k in list(os.environ) if k.startswith(("MEET_SPEECH_", "MEET_NOTES_", "GROQ_API"))}
+    try:
+        os.environ["GROQ_API_KEY"] = "g"
+        client, models = service("SPEECH")
+        assert str(client.base_url).startswith(GROQ) and models == MODELS["SPEECH"].split(","), models
+        os.environ.update(MEET_NOTES_URL="https://api.openai.com/v1", MEET_NOTES_KEY="k", MEET_NOTES_MODEL="m1, m2")
+        client, models = service("NOTES")
+        assert "openai.com" in str(client.base_url) and client.api_key == "k" and models == ["m1", "m2"]
+        del os.environ["MEET_NOTES_MODEL"]  # another API never silently gets Groq's model name
+        try:
+            service("NOTES")
+            raise AssertionError("expected a missing-model error")
+        except RuntimeError as e:
+            assert "MEET_NOTES_MODEL" in str(e)
+    finally:
+        for k in [k for k in os.environ if k.startswith(("MEET_SPEECH_", "MEET_NOTES_", "GROQ_API"))]:
+            del os.environ[k]
+        os.environ.update({k: v for k, v in env.items() if v is not None})
+    assert timed(["whisper-large-v3"]) and timed(["whisper-1"]) and not timed(["gpt-transcribe"])
+    seg = lambda text, **kw: {"start": 0, "text": text, **kw}  # noqa: E731
+    heard = spoken([seg(" hi "), seg("0.00"), seg("0.00"), seg("noise", no_speech_prob=0.9, avg_logprob=-1.5), seg("real", no_speech_prob=0.9, avg_logprob=-0.4),
+                    seg("la la", compression_ratio=3)])
+    assert [t for _, t in heard] == ["hi", "0.00", "real"], heard  # padded, repeated, non-speech and looping lines
     assert slack_text("x", "## Decisions\n**Ship** Thursday") == "*Meeting notes: x*\n\n*Decisions*\n*Ship* Thursday"
     print("ok")
 

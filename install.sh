@@ -62,7 +62,7 @@ fi
 export PATH="$BIN:$PATH"
 
 mkdir -p "$DIR" "$BIN"
-run "Downloading meet" sh -c "for f in meet.py tray.py setup.py; do curl -fsSL '$RAW/'\$f -o '$DIR/'\$f || exit 1; done"
+run "Downloading meet" sh -c "for f in meet.py tray.py setup.py; do curl -fsSL '$RAW/'\$f -o '$DIR/'\$f || exit 1; done; curl -fsSL '$RAW/assets/icon.png' -o '$DIR/icon.png' || true"
 
 cat >"$BIN/meet" <<EOF
 #!/bin/sh
